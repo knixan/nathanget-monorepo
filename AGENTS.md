@@ -13,6 +13,8 @@ Ett socialt nätverk för unga (från **13 år**). Säkerhet för minderåriga g
 | `apps/mobile`           | Expo 57 (React Native), expo-router – **läs `apps/mobile/AGENTS.md`** |
 | `packages/shared-types` | zod-scheman, typer och konstanter som delas av backend, web och mobil |
 
+> **Migrering till .NET pågår.** Backenden ska ersättas av ASP.NET Core 10 i `apps/api` (branch `dotnet-backend`, kanban `[.NET]` #48–#55). Arbetar du i C#, i `apps/api` eller på ett `[.NET]`-kort – läs skillen `.claude/skills/dotnet` först. Bygg inte nya funktioner i Hono-backenden under tiden utan att fråga. Resten av den här filen beskriver Hono-stacken tills #54 är gjort; domänreglerna gäller oavsett språk.
+
 ### Gör så här
 
 - **Validering, gränser och konstanter** som används på fler än ett ställe → `packages/shared-types/src/index.ts`. Samma zod-schema används i formuläret och på servern. Kopiera aldrig ett schema eller en gräns (t.ex. `MIN_AGE`, `MAX_BIO_LENGTH`) till en app.
@@ -55,6 +57,7 @@ Sorterat efter hur mycket biblioteket används i projektet:
 | Nodemailer   | 10      | backend         | https://nodemailer.com/about/ (ingen llms.txt)                                                                                      |
 | Vitest       | 4       | backend, shared | https://vitest.dev/llms.txt                                                                                                         |
 | Turborepo    | 2       | repo            | https://turborepo.com/llms.txt                                                                                                      |
+| .NET         | 10 LTS  | api (migrering) | Ingen llms.txt – sidlänkar per ämne i `.claude/skills/dotnet/SKILL.md` (lägg till `?view=aspnetcore-10.0`)                          |
 
 ## Kommandon
 
@@ -98,7 +101,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 ```
 
 - **Max ca 10 rader och 2 frågor.** Hoppa över för småfix (stavfel, formatering, kanban, konfig utan lärdom).
-- **Utgå från det som just byggdes**, inte allmänna övningar. Rotera ämnen: TypeScript, React, TanStack Router/Query, Hono, Better Auth, Prisma/PostgreSQL, säkerhet, React Native/Expo, testning, verktyg (git, pnpm, Turborepo, CI).
+- **Utgå från det som just byggdes**, inte allmänna övningar. Rotera ämnen: TypeScript, React, TanStack Router/Query, Hono, Better Auth, Prisma/PostgreSQL, C#/.NET, ASP.NET Core, Identity, EF Core, säkerhet, React Native/Expo, testning (Vitest, xUnit), verktyg (git, pnpm, Turborepo, CI). Under .NET-migreringen: jämför gärna med hur samma sak gjordes i Hono-koden.
 - **Avslöja inte svaren.** Vänta på användarens svar, rätta kort (rätt/delvis/fel + det viktigaste i 2–4 meningar). Säger hen "vet inte": ledtråd först.
 - **Logga** varje block i `.claude/larande/logg.md` (privat, gitignore) i samma format som de som redan finns, och uppdatera status när användaren har svarat (`ny` → `rätt`/`delvis`/`fel` + datum). Frågor med `fel` tas upp igen i ett senare block eller i `/quiz`.
 - **Nivå:** användaren kan bygga projekt och förstår helheten, men har skrivit lite kod själv på sistone. Svarar hen lätt rätt – gå djupare (avvägningar, alternativ). Svarar hen fel – enklare och mer konkret.

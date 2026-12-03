@@ -32,6 +32,7 @@ ID:n, kommandon och regler står i `AGENTS.md` § Kanban. Läs den delen först.
 ## Föreslå nästa kort
 
 - Avsluta det som pågår först.
+- **Under .NET-migreringen** (`[.NET]` #48–#55): ta `[.NET]`-korten i nummerordning. Föreslå inte funktionskort som kräver ny backendkod (Flaskpost, Vänner, Säkerhet …) förrän migreringen är klar eller avbruten – annars byggs de två gånger. Rena frontendkort går bra. Efter #50 är det en beslutspunkt: fråga användaren om migreringen ska fortsätta.
 - Säkerhetskort som andra funktioner bygger på (t.ex. åldersband och separation minderårig/vuxen) går före funktioner där användare kontaktar varandra (Flaskpost, Vänner, Gästbok, Gruppchatt).
 - Föredra kort som är små nog för en session. Är ett kort stort – föreslå att dela upp det i flera kort.
 
