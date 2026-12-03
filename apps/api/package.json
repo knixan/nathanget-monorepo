@@ -1,0 +1,11 @@
+{
+  "name": "@nathanget/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "dotnet watch --project Nathanget.Api run --launch-profile http",
+    "build": "dotnet build Nathanget.slnx",
+    "test": "dotnet test --solution Nathanget.slnx",
+    "lint": "dotnet format Nathanget.slnx --verify-no-changes"
+  }
+}

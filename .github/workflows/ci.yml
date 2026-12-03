@@ -31,6 +31,11 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # apps/api (C#) körs via turbo som de andra paketen. Senaste SDK i 10-serien (LTS).
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm format:check

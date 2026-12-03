@@ -1,0 +1,13 @@
+<Project>
+  <!-- Gäller alla projekt under apps/api. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Som "strict" i TypeScript: varningar (t.ex. null) stoppar bygget. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- NU1900 = sårbarhetslistan kunde inte hämtas (t.ex. offline). Riktiga sårbarheter (NU1901–1904) stoppar fortfarande bygget. -->
+    <WarningsNotAsErrors>NU1900</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

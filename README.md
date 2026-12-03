@@ -34,6 +34,7 @@ Mobil pekar på `EXPO_PUBLIC_API_URL` (default `http://localhost:3001`).
 - **pnpm** 9.15.0 (`corepack enable` rekommenderas)
 - En **PostgreSQL**-databas (t.ex. [Neon](https://neon.tech/))
 - Ett **Gmail-konto med app-lösenord** för verifieringsmejl
+- **.NET 10 SDK** (senaste 10.0.x) för `apps/api` – se [Ny backend i .NET](#ny-backend-i-net-pågår)
 
 ## Kom igång
 
@@ -89,6 +90,31 @@ pnpm --filter @nathanget/mobile start      # Expo; tryck a / i / w för android 
 | Variabel              | Beskrivning                                        |
 | --------------------- | -------------------------------------------------- |
 | `EXPO_PUBLIC_API_URL` | URL till backend (default `http://localhost:3001`) |
+
+## Ny backend i .NET (pågår)
+
+Backenden migreras till ASP.NET Core 10 i `apps/api` (kanban `[.NET]` #48–#55). Tills
+migreringen är klar körs båda: Hono på **3001** (den webben och mobilen använder) och
+.NET på **3002**.
+
+```bash
+# En gång: anslutning till en egen utvecklingsdatabas (inte den Hono använder).
+# Hemligheten sparas utanför repot (dotnet user-secrets), aldrig i appsettings.json.
+dotnet user-secrets set "ConnectionStrings:Default" "Host=...;Database=...;Username=...;Password=...;SSL Mode=Require" --project apps/api/Nathanget.Api
+
+pnpm --filter @nathanget/api dev     # dotnet watch på http://localhost:3002
+pnpm --filter @nathanget/api test    # xUnit
+```
+
+I Development finns API-dokumentationen på http://localhost:3002/scalar och
+OpenAPI-dokumentet på http://localhost:3002/openapi/v1.json.
+
+| Inställning                 | Beskrivning                                                          |
+| --------------------------- | -------------------------------------------------------------------- |
+| `ConnectionStrings:Default` | PostgreSQL (Npgsql-format). Produktion: `ConnectionStrings__Default` |
+| `Cors:Origins`              | Tillåtna origins, default webben (5173) och Expo (8081)              |
+
+Saknas `ConnectionStrings:Default` startar API:t inte (och då inte heller `pnpm dev`).
 
 ## Scripts (repo-roten)
 

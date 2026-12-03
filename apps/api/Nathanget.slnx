@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Nathanget.Api/Nathanget.Api.csproj" />
+  <Project Path="Nathanget.Tests/Nathanget.Tests.csproj" />
+</Solution>

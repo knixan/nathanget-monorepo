@@ -12,6 +12,13 @@ apps/mobile/.expo/
 apps/backend/src/generated/
 coverage/
 
+# .NET (apps/api)
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
 # Privat lärande (AGENTS.md § Lärande): lärlogg och /quiz-skill
 .claude/larande/
 .claude/skills/quiz/

@@ -48,17 +48,32 @@ Slå alltid upp auth, databas och säkerhet. Det gäller särskilt Identity: de 
 ```
 apps/api/
   Nathanget.slnx
-  package.json            dev/build/test → dotnet, så att pnpm/turbo i roten kör C# också
+  global.json             SDK 10.x (rullar fram till senaste 10-feature band, aldrig till 11)
+  Directory.Build.props   net10.0, nullable, varningar = fel – gäller alla projekt
+  Directory.Packages.props alla NuGet-versioner på ett ställe – lägg aldrig Version="" i en .csproj
+  package.json            dev/build/test/lint → dotnet, så att pnpm/turbo i roten kör C# också
+  turbo.json              cache-outputs för build
   Nathanget.Api/
-    Program.cs
-    Features/<Område>/    endpoints, DTO:er och logik per funktion (Profiles, Auth, …)
+    Program.cs            konfiguration och pipeline – logik hör hemma i Features/
+    Features/<Område>/    endpoints (Map<Område>Endpoints), DTO:er och logik per funktion
     Data/                 DbContext, entiteter, Migrations/
+    Http/                 tvärgående webbsaker: ErrorResponse, GenericExceptionHandler,
+                          SecurityHeaders, RateLimiting, CorsSettings
     Rules/                rena regler (ålder, gränser) – inga beroenden på DbContext/HttpContext
   Nathanget.Tests/        xUnit v3: enhetstester för Rules/, integrationstester för endpoints
 packages/api-client/      genereras från OpenAPI (#51) – redigera aldrig för hand
 ```
 
-Börja enkelt, med `Features/`, `Data/` och `Rules/`. Inför fler lager först när något faktiskt växer. Öppna beslut som fattas i #48 (skriv in dem här när de är fattade): minimal API eller controllers, inbyggd validering eller FluentValidation.
+Börja enkelt. Inför fler lager först när något faktiskt växer.
+
+### Beslut (fattade i #48)
+
+- **Minimal API**, inte controllers. Varje område har en `Map<Område>Endpoints(this IEndpointRouteBuilder)` i `Features/<Område>/` som anropas från `Program.cs`. Nya grupper får `.RequireRateLimiting(RateLimiting.Api)`.
+- **Port 3002** under migreringen, eftersom Hono har 3001 och `pnpm dev` startar båda. Byts till 3001 i #55. Scalar finns på `http://localhost:3002/scalar` och OpenAPI på `/openapi/v1.json`, bara i Development.
+- **Felsvar** är alltid `ErrorResponse` (`{ "error": "…" }`). Oväntade fel tas om hand av `GenericExceptionHandler`.
+- **Inställningar** ligger i options-klasser med DataAnnotations och `ValidateOnStart`, till exempel `ConnectionStringSettings` och `CorsSettings`.
+- **Tester:** `ApiFactory` (`WebApplicationFactory<Program>`) kör i Production-läge mot en databas som inte går att nå. Tester som behöver en riktig databas använder Testcontainers (Docker finns lokalt, och på `ubuntu-latest` i CI) och läggs till i #49.
+- **Fortfarande öppet** (beslutas i #49): inbyggd validering i Minimal API (.NET 10) eller FluentValidation. Kravet är 400 med _första_ felet som `{ "error": "…" }`.
 
 ## Domänreglerna i C#
 
@@ -85,12 +100,19 @@ Samma regler som i `AGENTS.md` § Domänregler, översatta:
 Kör från `apps/api` (eller via `pnpm --filter` när `package.json` finns):
 
 ```bash
-dotnet build
-dotnet test
-dotnet format                         # verify: dotnet format --verify-no-changes
-dotnet run --project Nathanget.Api    # port 3001, så att webbens Vite-proxy fungerar
+dotnet build Nathanget.slnx
+dotnet test --solution Nathanget.slnx # MTP-läge (se nedan) – --solution måste anges
+dotnet format Nathanget.slnx          # verify: --verify-no-changes
+dotnet run --project Nathanget.Api    # port 3002 under migreringen (3001 = Hono)
 dotnet user-secrets set "ConnectionStrings:Default" "<...>" --project Nathanget.Api
 ```
+
+Fallgropar som redan är lösta. Ändra dem inte utan anledning:
+
+- **Testerna körs med Microsoft Testing Platform (MTP), inte VSTest.** xUnit v3 4.x kräver det på .NET 10 SDK. Det slås på med `"test": { "runner": "Microsoft.Testing.Platform" }` i `apps/api/global.json`. Lägg därför inte till `Microsoft.NET.Test.Sdk` eller `xunit.runner.visualstudio`. Exempel på nätet som använder `dotnet test MySolution.sln` gäller VSTest.
+- **Turbo kör i strikt env-läge.** Utan `passThroughEnv` (`APPDATA`, `USERPROFILE` …) i `apps/api/turbo.json` når NuGet inte api.nuget.org. Behöver ett dotnet-kommando en ny miljövariabel via turbo, lägg till den där.
+- **`test` och `lint` körs efter `build`** (dependsOn), eftersom två samtidiga dotnet-processer på samma `obj/` krockar.
+- **`NU1900`** (sårbarhetslistan kunde inte hämtas, till exempel offline) är en varning, inte ett fel. NU1901–1904 (kända sårbarheter) stoppar bygget.
 
 Lokalt finns .NET SDK 10.0.201. Senaste SDK i 10-serien är nyare (10.0.4xx) och bör installeras för säkerhetsfixar.
 

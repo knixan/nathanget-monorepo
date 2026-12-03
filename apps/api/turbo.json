@@ -1,0 +1,75 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "outputs": ["**/bin/Debug/**"],
+      "passThroughEnv": [
+        "APPDATA",
+        "LOCALAPPDATA",
+        "USERPROFILE",
+        "HOME",
+        "ProgramData",
+        "ProgramFiles",
+        "TEMP",
+        "TMP",
+        "DOTNET_*",
+        "NUGET_*",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY"
+      ]
+    },
+    "test": {
+      "dependsOn": ["^build", "build"],
+      "passThroughEnv": [
+        "APPDATA",
+        "LOCALAPPDATA",
+        "USERPROFILE",
+        "HOME",
+        "ProgramData",
+        "ProgramFiles",
+        "TEMP",
+        "TMP",
+        "DOTNET_*",
+        "NUGET_*",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY"
+      ]
+    },
+    "lint": {
+      "dependsOn": ["^build", "build"],
+      "passThroughEnv": [
+        "APPDATA",
+        "LOCALAPPDATA",
+        "USERPROFILE",
+        "HOME",
+        "ProgramData",
+        "ProgramFiles",
+        "TEMP",
+        "TMP",
+        "DOTNET_*",
+        "NUGET_*",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY"
+      ]
+    },
+    "dev": {
+      "passThroughEnv": [
+        "APPDATA",
+        "LOCALAPPDATA",
+        "USERPROFILE",
+        "HOME",
+        "ProgramData",
+        "ProgramFiles",
+        "TEMP",
+        "TMP",
+        "DOTNET_*",
+        "NUGET_*",
+        "ASPNETCORE_*"
+      ]
+    }
+  }
+}
