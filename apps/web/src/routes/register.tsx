@@ -110,7 +110,10 @@ function RegisterPage() {
               </li>
             </ul>
             {resent ? (
-              <p className="text-cyan">Ny länk skickad.</p>
+              <p className="text-cyan">
+                En ny länk är på väg. Du kan få högst en i minuten, så vänta lite om den inte dyker
+                upp.
+              </p>
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={resend}>
                 Skicka länken igen
@@ -149,6 +152,7 @@ function RegisterPage() {
           label="Förnamn (valfritt)"
           htmlFor="firstName"
           error={form.formState.errors.firstName?.message}
+          hint="Syns på din profil för andra medlemmar."
         >
           <Input id="firstName" autoComplete="given-name" {...form.register("firstName")} />
         </Field>

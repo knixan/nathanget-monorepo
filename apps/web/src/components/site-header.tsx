@@ -1,14 +1,63 @@
-import { Link } from "@tanstack/react-router";
-import { LogIn, Menu, UserPlus, X } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { LogIn, LogOut, Menu, Settings, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
-import { navItems } from "@/lib/nav";
+import { signOut, useSession } from "@/lib/auth-client";
+import { isBuilt, navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+
+/** Ikonerna till höger: logga in/bli medlem för utloggade, inställningar/logga ut för inloggade. */
+function AccountIcons() {
+  const { data: user, isPending } = useSession();
+  const navigate = useNavigate();
+  const logout = useMutation({ mutationFn: signOut, onSuccess: () => navigate({ to: "/" }) });
+
+  // Visa inget förrän vi vet, annars blinkar "Logga in" till för den som är inloggad.
+  if (isPending) return null;
+
+  if (user) {
+    return (
+      <>
+        <Button asChild variant="ghost" size="icon" aria-label="Inställningar">
+          <Link to="/installningar">
+            <Settings className="size-5" />
+          </Link>
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Logga ut"
+          disabled={logout.isPending}
+          onClick={() => logout.mutate()}
+        >
+          <LogOut className="size-5" />
+        </Button>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Button asChild variant="ghost" size="icon" aria-label="Logga in">
+        <Link to="/login">
+          <LogIn className="size-5" />
+        </Link>
+      </Button>
+      <Button asChild size="icon" aria-label="Bli medlem">
+        <Link to="/register">
+          <UserPlus className="size-5" />
+        </Link>
+      </Button>
+    </>
+  );
+}
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { data: user, isPending } = useSession();
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
@@ -23,7 +72,7 @@ export function SiteHeader() {
               to={item.to}
               className="group flex flex-col items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               activeOptions={{ exact: true }}
-              activeProps={{ className: "text-primary" }}
+              activeProps={{ className: isBuilt(item) ? "text-primary" : "" }}
             >
               <item.icon className="size-5" aria-hidden />
               {item.label}
@@ -33,30 +82,12 @@ export function SiteHeader() {
 
         {/* D E S K T O P  A U T H  A C T I O N S */}
         <div className="ml-auto hidden items-center gap-2 lg:flex">
-          <Button asChild variant="ghost" size="icon" aria-label="Logga in">
-            <Link to="/login">
-              <LogIn className="size-5" />
-            </Link>
-          </Button>
-          <Button asChild size="icon" aria-label="Bli medlem">
-            <Link to="/register">
-              <UserPlus className="size-5" />
-            </Link>
-          </Button>
+          <AccountIcons />
         </div>
 
         {/*  M O B I L E  */}
         <div className="ml-auto flex items-center gap-1 lg:hidden">
-          <Button asChild variant="ghost" size="icon" aria-label="Logga in">
-            <Link to="/login">
-              <LogIn className="size-5" />
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="icon" aria-label="Bli medlem">
-            <Link to="/register">
-              <UserPlus className="size-5" />
-            </Link>
-          </Button>
+          <AccountIcons />
           <Button
             variant="ghost"
             size="icon"
@@ -84,26 +115,33 @@ export function SiteHeader() {
               onClick={() => setMenuOpen(false)}
               className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               activeOptions={{ exact: true }}
-              activeProps={{ className: "text-primary" }}
+              activeProps={{ className: isBuilt(item) ? "text-primary" : "" }}
             >
               <item.icon className="size-5" aria-hidden />
               {item.label}
             </Link>
           ))}
-          <div className="mt-2 flex gap-2 border-t border-border pt-3">
-            <Button asChild variant="outline" className="flex-1" onClick={() => setMenuOpen(false)}>
-              <Link to="/login">
-                <LogIn className="size-4" />
-                Logga in
-              </Link>
-            </Button>
-            <Button asChild className="flex-1" onClick={() => setMenuOpen(false)}>
-              <Link to="/register">
-                <UserPlus className="size-4" />
-                Bli medlem
-              </Link>
-            </Button>
-          </div>
+          {user || isPending ? null : (
+            <div className="mt-2 flex gap-2 border-t border-border pt-3">
+              <Button
+                asChild
+                variant="outline"
+                className="flex-1"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Link to="/login">
+                  <LogIn className="size-4" />
+                  Logga in
+                </Link>
+              </Button>
+              <Button asChild className="flex-1" onClick={() => setMenuOpen(false)}>
+                <Link to="/register">
+                  <UserPlus className="size-4" />
+                  Bli medlem
+                </Link>
+              </Button>
+            </div>
+          )}
         </nav>
       </div>
     </header>

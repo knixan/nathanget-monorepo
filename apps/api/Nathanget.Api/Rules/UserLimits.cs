@@ -12,6 +12,18 @@ public static class UserLimits
     public const int MinUsernameLength = 2;
     public const int MaxUsernameLength = 30;
     public const string UsernamePattern = "^[a-zA-Z0-9_.-]+$";
+    /// <summary>
+    /// Smeknamn som ser ut att tillhöra personalen, så att ingen kan låtsas vara det, och
+    /// adresser som redan är en sida (/profil/redigera). Jämförs utan siffror och . _ -.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ReservedUsernames =
+    [
+        "admin", "administrator", "mod", "moderator", "personal", "support", "system", "redigera",
+    ];
+
+    /// <summary>Tjänstens namn får inte finnas någonstans i ett smeknamn.</summary>
+    public const string ServiceName = "nathanget";
+
     public const int MaxFirstNameLength = 50;
     public const int MaxEmailLength = 254;
     public const int MinPasswordLength = 8;

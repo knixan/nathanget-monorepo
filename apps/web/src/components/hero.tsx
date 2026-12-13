@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { LogIn, UserPlus } from "lucide-react";
+import { LogIn, SquareUserRound, UserPlus } from "lucide-react";
 
 import heroMobileUrl from "@/assets/hero-mobile.webp";
 import heroUrl from "@/assets/hero.webp";
 import { Button } from "@/components/ui/button";
+import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { MIN_AGE } from "@nathanget/api-client";
 
@@ -38,6 +39,18 @@ function AgeBadge({ className }: { className?: string }) {
 }
 
 function Actions() {
+  const { data: user } = useSession();
+  if (user) {
+    return (
+      <Button asChild size="lg" className="self-start">
+        <Link to="/profil">
+          <SquareUserRound className="size-4" />
+          Till din profil
+        </Link>
+      </Button>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
       <Button asChild size="lg">

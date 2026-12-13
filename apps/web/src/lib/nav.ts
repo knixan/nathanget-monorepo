@@ -32,3 +32,6 @@ export const navItems: NavItem[] = [
   { label: "Vänner", to: "/", icon: Users },
   { label: "Sök", to: "/", icon: Search },
 ];
+
+/** Länkar till sidor som inte finns än pekar på "/" och ska inte markeras som aktiva där. */
+export const isBuilt = (item: NavItem) => item.to !== "/" || item.label === "Hem";

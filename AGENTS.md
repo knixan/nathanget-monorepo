@@ -129,7 +129,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 
 - **Committa och pusha aldrig.** Användaren committar själv. En hook stoppar `git commit` och `git push`.
 - Avsluta med ett commit-meddelande på svenska: kort rubrik, tom rad, punktlista. Sist: `Co-Authored-By`-raden från systemet.
-- CI (`.github/workflows/ci.yml`) kör format:check, lint, typecheck, test och build på påverkade paket vid push och PR mot `main`, plus ett säkerhetsjobb (audit av npm och NuGet, gitleaks) och CodeQL för TypeScript och C#.
+- CI (`.github/workflows/ci.yml`) kör format:check, lint, typecheck, test och build vid push (allt) och PR mot `main` (påverkade paket), plus ett säkerhetsjobb (audit av npm och NuGet, gitleaks) och CodeQL för TypeScript och C#.
 
 ## Databas
 

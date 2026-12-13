@@ -1,5 +1,5 @@
 # fetch-depth: 0 — Turborepo måste kunna jämföra mot tidigare commits för att räkna ut vad som ändrats; ett standard shallow-checkout (senaste commiten) räcker inte.
-# --filter="...[ref]" — ... betyder "plus allt som beror på de ändrade paketen", [ref] är jämförelsepunkten (föregående commit vid push till main, PR:ens bas-branch vid pull request).
+# --filter="...[ref]" — ... betyder "plus allt som beror på de ändrade paketen", [ref] är PR:ens bas-branch. Vid push till main testas alla paket.
 name: CI
 
 permissions:
@@ -41,17 +41,14 @@ jobs:
 
       - run: pnpm format:check
 
-      - name: Determine comparison ref
-        id: base
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=HEAD^1" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Lint, typecheck, test, build affected packages (PR)
+        if: github.event_name == 'pull_request'
+        run: pnpm turbo run lint typecheck test build --filter="...[origin/${{ github.base_ref }}]"
 
-      - name: Lint, typecheck, test, build affected packages
-        run: pnpm turbo run lint typecheck test build --filter="...[${{ steps.base.outputs.ref }}]"
+      # En push kan innehålla flera commits, och en avbruten körning testas inte igen. Därför allt.
+      - name: Lint, typecheck, test, build everything (main)
+        if: github.event_name == 'push'
+        run: pnpm turbo run lint typecheck test build
 
   security:
     runs-on: ubuntu-latest

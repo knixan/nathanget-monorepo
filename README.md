@@ -212,7 +212,7 @@ frivilligt, efternamn samlas inte in.
 
 `.github/workflows/ci.yml` körs vid push och PR mot `main`. Den installerar beroenden,
 kollar formatering (`prettier --check`) och kör `lint`,
-`typecheck`, `test` och `build` – men bara på de paket som påverkats av ändringen
+`typecheck`, `test` och `build` – på allt vid push, och i en PR bara på de paket som påverkats
 (`turbo run ... --filter="...[ref]"`).
 
 Ett separat `security`-jobb kör `pnpm audit --prod` (high+), kontroll av
@@ -235,7 +235,7 @@ pnpm turbo run lint typecheck test build --filter="...[HEAD^1]"
 ```
 
 `--filter="...[HEAD^1]"` = bara paket som ändrats sedan förra commiten (plus det som beror på dem),
-precis som CI. **Kör från repo-roten**, inte inifrån en app-mapp.
+som CI gör i en PR. **Kör från repo-roten**, inte inifrån en app-mapp.
 
 Vill du testa **hela** monorepot oavsett vad som ändrats:
 

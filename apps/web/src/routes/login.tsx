@@ -108,7 +108,10 @@ function LoginPage() {
             </p>
             {unverified.email ? (
               resent ? (
-                <p className="text-cyan">Ny länk skickad.</p>
+                <p className="text-cyan">
+                  En ny länk är på väg. Du kan få högst en i minuten, så vänta lite om den inte
+                  dyker upp.
+                </p>
               ) : (
                 <Button type="button" variant="outline" size="sm" onClick={resend}>
                   Skicka ny länk

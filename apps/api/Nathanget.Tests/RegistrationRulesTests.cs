@@ -41,6 +41,26 @@ public class RegistrationRulesTests
     public void Nekar_ogiltiga_smeknamn(string? username, string expected) =>
         Assert.Equal(expected, Fel(Giltig with { Username = username }));
 
+    [Theory]
+    [InlineData("admin")]
+    [InlineData("Admin_1")]
+    [InlineData("M.o.d.e.r.a.t.o.r")]
+    [InlineData("Nathanget_support")]
+    [InlineData("support")]
+    [InlineData("redigera")] // krockar med sidan /profil/redigera
+    [InlineData("..")] // /users/.. är en annan adress
+    [InlineData("_-_")]
+    public void Nekar_smeknamn_som_låtsas_vara_personal_eller_krockar_med_en_sida(string username) =>
+        Assert.Equal("Smeknamnet går inte att använda. Välj ett annat.", Fel(Giltig with { Username = username }));
+
+    [Theory]
+    [InlineData("badminton")]
+    [InlineData("modig")]
+    [InlineData("1337")]
+    [InlineData("Supporter_AIK")]
+    public void Godkänner_smeknamn_som_bara_liknar_de_spärrade(string username) =>
+        Assert.Null(Fel(Giltig with { Username = username }));
+
     [Fact]
     public void Smeknamn_och_förnamn_har_en_maxlängd()
     {

@@ -15,6 +15,7 @@ import { getMyProfile, updateMyProfile } from "@/lib/api";
 import { avatarUrl } from "@/lib/avatars";
 import {
   AVATAR_KEYS,
+  errorMessage,
   MAX_BIO_LENGTH,
   profileSchema,
   SWEDISH_COUNTIES,
@@ -121,6 +122,10 @@ function ProfilePage() {
         onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
         noValidate
       >
+        <p className="text-sm text-muted-foreground">
+          Det du skriver här kan alla medlemmar se. Skriv inte telefonnummer, adress eller skola.
+        </p>
+
         <Controller
           control={form.control}
           name="avatar"
@@ -191,7 +196,7 @@ function ProfilePage() {
 
         {mutation.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {(mutation.error as Error).message}
+            {errorMessage(mutation.error)}
           </p>
         ) : null}
         {showSaved ? <p className="text-sm text-cyan">Sparat!</p> : null}

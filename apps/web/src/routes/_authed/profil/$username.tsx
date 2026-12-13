@@ -6,6 +6,7 @@ import { ProfileView } from "@/components/profile-view";
 import { Button } from "@/components/ui/button";
 import { getUserProfile } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { errorMessage } from "@nathanget/api-client";
 
 export const Route = createFileRoute("/_authed/profil/$username")({
   component: UserProfilePage,
@@ -27,7 +28,7 @@ function UserProfilePage() {
       {query.isLoading ? (
         <p className="text-muted-foreground">Laddar…</p>
       ) : query.isError ? (
-        <p className="text-muted-foreground">{(query.error as Error).message}</p>
+        <p className="text-muted-foreground">{errorMessage(query.error)}</p>
       ) : query.data ? (
         <ProfileView
           profile={query.data}

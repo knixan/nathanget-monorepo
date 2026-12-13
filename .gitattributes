@@ -1,0 +1,3 @@
+# Samma radslut (LF) på alla datorer. Annars gör git om filerna på Windows vid ett
+# branchbyte, och då faller pnpm format:check utan att någon har ändrat något.
+* text=auto eol=lf
