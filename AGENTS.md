@@ -6,18 +6,20 @@ Skriv på **svenska**: UI-texter, kommentarer, felmeddelanden, kanban-kort och c
 
 Ett socialt nätverk för unga (från **13 år**). Säkerhet för minderåriga går före funktioner – se Domänregler.
 
-| Del                     | Teknik                                                                |
-| ----------------------- | --------------------------------------------------------------------- |
-| `apps/backend`          | Hono, Better Auth, Prisma 7 (PostgreSQL/Neon), Nodemailer             |
-| `apps/web`              | Vite, React 19, TanStack Router + Query, Tailwind v4, shadcn, oxlint  |
-| `apps/mobile`           | Expo 57 (React Native), expo-router – **läs `apps/mobile/AGENTS.md`** |
-| `packages/shared-types` | zod-scheman, typer och konstanter som delas av backend, web och mobil |
+| Del                      | Teknik                                                                |
+| ------------------------ | --------------------------------------------------------------------- |
+| `apps/backend`           | Hono, Better Auth, Prisma 7 (PostgreSQL/Neon), Nodemailer             |
+| `apps/web`               | Vite, React 19, TanStack Router + Query, Tailwind v4, shadcn, oxlint  |
+| `apps/mobile`            | Expo 57 (React Native), expo-router – **läs `apps/mobile/AGENTS.md`** |
+| `packages/shared-types`  | zod-scheman, typer och konstanter som delas av backend, web och mobil |
+| `packages/design-tokens` | färger, rundningar och typsnitt för web och mobil                     |
 
 > **Migrering till .NET pågår.** Backenden ska ersättas av ASP.NET Core 10 i `apps/api` (branch `dotnet-backend`, kanban `[.NET]` #48–#55). Arbetar du i C#, i `apps/api` eller på ett `[.NET]`-kort – läs skillen `.claude/skills/dotnet` först. Bygg inte nya funktioner i Hono-backenden under tiden utan att fråga. Resten av den här filen beskriver Hono-stacken tills #54 är gjort; domänreglerna gäller oavsett språk.
 
 ### Gör så här
 
 - **Validering, gränser och konstanter** som används på fler än ett ställe → `packages/shared-types/src/index.ts`. Samma zod-schema används i formuläret och på servern. Kopiera aldrig ett schema eller en gräns (t.ex. `MIN_AGE`, `MAX_BIO_LENGTH`) till en app.
+- **Färger, rundningar och typsnitt** → `packages/design-tokens/src/index.ts`, kör sedan `pnpm --filter @nathanget/design-tokens generate`. Hårdkoda aldrig en färg i en app och redigera aldrig `theme.css` (genereras). Komponenter delas inte: webben använder shadcn, mobilen `StyleSheet` och `constants/theme.ts`.
 - **Ny endpoint** → `apps/backend/src/index.ts`. Inloggning krävs med `requireAuth`. Ett nytt route-prefix ska ha `apiLimiter` (`app.use("/prefix/*", apiLimiter)`).
 - **Rena regler** (utan databas, env eller nätverk) → `apps/backend/src/lib/user-rules.ts` eller en ny fil bredvid, med tester. Sådana filer får aldrig importera `env.ts`, `prisma.ts` eller `auth.ts` – då går de inte att testa.
 - **Ny sida i webben** → `apps/web/src/routes/`. Sidor som kräver inloggning läggs under `routes/_authed/`. `routeTree.gen.ts` genereras – redigera den aldrig.
@@ -68,7 +70,7 @@ pnpm dev                     # alla appar (backend 3001, web 5173, expo 8081)
 pnpm --filter @nathanget/web dev
 pnpm typecheck               # obs: typecheck, inte type-check
 pnpm lint                    # oxlint (web), eslint (mobile)
-pnpm test                    # vitest i shared-types och backend
+pnpm test                    # vitest i shared-types, design-tokens och backend
 pnpm format                  # Prettier på hela repot (format:check i CI)
 pnpm build
 

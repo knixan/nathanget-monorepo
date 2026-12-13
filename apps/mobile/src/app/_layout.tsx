@@ -1,9 +1,5 @@
-import { PressStart2P_400Regular } from "@expo-google-fonts/press-start-2p";
-import {
-  SpaceGrotesk_400Regular,
-  SpaceGrotesk_500Medium,
-  SpaceGrotesk_700Bold,
-} from "@expo-google-fonts/space-grotesk";
+import { Inter_400Regular, Inter_500Medium, Inter_700Bold } from "@expo-google-fonts/inter";
+import { SpaceGrotesk_400Regular, SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, Theme, ThemeProvider } from "expo-router";
@@ -11,7 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 
-import { Colors } from "@/constants/theme";
+import { Colors, Fonts } from "@/constants/theme";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,16 +18,16 @@ const NathangetLight: Theme = {
   colors: {
     primary: Colors.light.primary,
     background: Colors.light.background,
-    card: Colors.light.backgroundElement,
-    text: Colors.light.text,
+    card: Colors.light.card,
+    text: Colors.light.foreground,
     border: Colors.light.border,
     notification: Colors.light.warning,
   },
   fonts: {
-    regular: { fontFamily: "SpaceGrotesk_400Regular", fontWeight: "400" },
-    medium: { fontFamily: "SpaceGrotesk_500Medium", fontWeight: "500" },
-    bold: { fontFamily: "SpaceGrotesk_700Bold", fontWeight: "700" },
-    heavy: { fontFamily: "SpaceGrotesk_700Bold", fontWeight: "700" },
+    regular: { fontFamily: Fonts.sans, fontWeight: "400" },
+    medium: { fontFamily: Fonts.sansMedium, fontWeight: "500" },
+    bold: { fontFamily: Fonts.sansBold, fontWeight: "700" },
+    heavy: { fontFamily: Fonts.sansBold, fontWeight: "700" },
   },
 };
 
@@ -40,8 +36,8 @@ const NathangetDark: Theme = {
   colors: {
     primary: Colors.dark.primary,
     background: Colors.dark.background,
-    card: Colors.dark.backgroundElement,
-    text: Colors.dark.text,
+    card: Colors.dark.card,
+    text: Colors.dark.foreground,
     border: Colors.dark.border,
     notification: Colors.dark.warning,
   },
@@ -51,10 +47,11 @@ const NathangetDark: Theme = {
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_700Bold,
     SpaceGrotesk_400Regular,
-    SpaceGrotesk_500Medium,
     SpaceGrotesk_700Bold,
-    PressStart2P_400Regular,
   });
 
   useEffect(() => {

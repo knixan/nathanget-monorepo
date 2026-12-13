@@ -22,6 +22,7 @@ apps/
   mobile/         Expo-app
 packages/
   shared-types/   Delade typer mellan apparna
+  design-tokens/  Färger, rundningar och typsnitt för webb och mobil
 ```
 
 Auth-flödet: både web och mobil pratar med backendens Better Auth på `/auth/*`.
@@ -116,6 +117,18 @@ OpenAPI-dokumentet på http://localhost:3002/openapi/v1.json.
 
 Saknas `ConnectionStrings:Default` startar API:t inte (och då inte heller `pnpm dev`).
 
+## Design: färger, rundningar och typsnitt
+
+Webben och mobilen delar designvärden via `packages/design-tokens`. Ändra i `src/index.ts`
+och generera om webbens CSS-fil (`theme.css`):
+
+```bash
+pnpm --filter @nathanget/design-tokens generate
+```
+
+Mobilen importerar värdena direkt. Byter du typsnitt ska typsnittsfilerna också bytas i
+`apps/web/index.html`, `apps/mobile/src/constants/theme.ts` och `apps/mobile/src/app/_layout.tsx`.
+
 ## Scripts (repo-roten)
 
 Alla kör via Turborepo över hela workspacet:
@@ -132,6 +145,7 @@ Alla kör via Turborepo över hela workspacet:
 
 Vitest körs i `packages/shared-types` (zod-scheman, åldersberäkning) och `apps/backend`
 (regler för registrering och publik profil i `src/lib/user-rules.ts`, rate limiting).
+I `packages/design-tokens` kontrollerar ett test att `theme.css` stämmer med värdena i `src/index.ts`.
 Regler som ska testas läggs som rena funktioner utan databas – se `AGENTS.md`.
 
 ```bash

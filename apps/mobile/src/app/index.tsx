@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { MaxContentWidth, Spacing } from "@/constants/theme";
+import { MaxContentWidth, Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { fetchHealth } from "@/lib/api";
 
@@ -15,14 +15,14 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedView type="backgroundElement" style={[styles.card, { borderColor: theme.border }]}>
+        <ThemedView type="card" style={[styles.card, { borderColor: theme.border }]}>
           <ThemedText type="display" themeColor="primary">
             NÄTHÄNGET
           </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
+          <ThemedText type="small" themeColor="mutedForeground" style={styles.subtitle}>
             Mobile-grund: Expo + TanStack Query
           </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="small" themeColor="mutedForeground">
             Backend: {health.isLoading && "kollar..."}
             {health.isError && (
               <ThemedText type="smallBold" themeColor="warning">
@@ -41,7 +41,7 @@ export default function HomeScreen() {
               { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
             ]}
           >
-            <ThemedText type="smallBold" style={{ color: "#f8fafc" }}>
+            <ThemedText type="smallBold" themeColor="primaryForeground">
               Kom igång
             </ThemedText>
           </Pressable>
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     borderWidth: 1,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.xl,
     padding: Spacing.four,
     gap: Spacing.three,
   },
@@ -78,6 +78,6 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
-    borderRadius: Spacing.two,
+    borderRadius: Radius.md,
   },
 });

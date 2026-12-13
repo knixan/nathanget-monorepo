@@ -23,7 +23,7 @@ export function ThemedText({ style, type = "default", themeColor, ...rest }: The
   return (
     <Text
       style={[
-        { color: theme[themeColor ?? "text"] },
+        { color: theme[themeColor ?? (type === "linkPrimary" ? "primary" : "foreground")] },
         type === "default" && styles.default,
         type === "title" && styles.title,
         type === "display" && styles.display,
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   title: {
-    fontFamily: Fonts.sansBold,
+    fontFamily: Fonts.displayBold,
     fontSize: 32,
     lineHeight: 40,
   },
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     lineHeight: 32,
   },
   subtitle: {
-    fontFamily: Fonts.sansBold,
+    fontFamily: Fonts.displayBold,
     fontSize: 22,
     lineHeight: 30,
   },
@@ -80,7 +80,6 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sansMedium,
     lineHeight: 30,
     fontSize: 14,
-    color: "#8b5cf6",
   },
   code: {
     fontFamily: Fonts.mono,
