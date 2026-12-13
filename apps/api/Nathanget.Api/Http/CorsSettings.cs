@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Nathanget.Api.Http;
 
-/// <summary>Tillåtna origins för webben och Expo (som CORS_ORIGINS i Hono).</summary>
+/// <summary>Tillåtna origins för webben och Expo.</summary>
 public sealed class CorsSettings
 {
     public const string Section = "Cors";

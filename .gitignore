@@ -9,7 +9,6 @@ dist/
 .DS_Store
 .expo/
 apps/mobile/.expo/
-apps/backend/src/generated/
 coverage/
 
 # .NET (apps/api)

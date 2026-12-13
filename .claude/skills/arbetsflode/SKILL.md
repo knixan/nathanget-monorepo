@@ -28,7 +28,7 @@ sammanfattningen vilka steg som inte är gjorda.
 
 1. **Läs kortet:** `gh issue view <nr> -R knixan/nathanget-monorepo --comments`, och flytta
    det till _In Progress_ (`AGENTS.md` § Kanban). Korttexten är ett minne, inte ett facit:
-   äldre kort beskriver Hono, Prisma och `shared-types`. Kontrollera påståenden mot koden.
+   äldre kort beskriver den borttagna Hono-backenden (Prisma, `shared-types`). Kontrollera påståenden mot koden.
 2. **Är det redan gjort?** `git log --oneline --grep "#<nr>"` och sök i koden.
 3. **Läs först:** `AGENTS.md`, skillen `dotnet` om `apps/api` berörs,
    `apps/mobile/AGENTS.md` om mobilen berörs, och dokumentationen för det du ska använda.

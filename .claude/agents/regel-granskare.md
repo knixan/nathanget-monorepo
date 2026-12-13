@@ -32,7 +32,6 @@ visar sig röra diffen. För C# gäller också `.claude/skills/dotnet/SKILL.md`,
 - `ex.Message` till klienten, eller en hemlighet i `appsettings*.json`, `EXPO_PUBLIC_*` eller
   webbens kod;
 - hårdkodade färger;
-- en import från `packages/shared-types`, eller en ändring i `apps/backend`;
 - en migrering som raderar data utan att det sagts;
 - engelska i UI-texter, kommentarer eller kanban.
 

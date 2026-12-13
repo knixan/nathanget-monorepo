@@ -18,19 +18,17 @@ hanterat med [Turborepo](https://turbo.build/) och [pnpm workspaces](https://pnp
 ```
 apps/
   api/            ASP.NET Core-API + Identity + EF Core
-  backend/        Gamla Hono-API:t – används inte längre, tas bort i #55
   web/            Vite + React SPA
   mobile/         Expo-app
 packages/
   api-client/     Typer och zod-scheman, genererade från C#
-  shared-types/   Används bara av gamla Hono-API:t, tas bort i #55
   design-tokens/  Färger, rundningar och typsnitt för webb och mobil
 ```
 
 Auth-flödet: både web och mobil pratar med backendens `/auth/*`. Webben loggar in med en
 HttpOnly-cookie, mobilen med ett kort access-token och ett refresh-token i SecureStore.
-Web proxar `/api/*` → `http://localhost:3002` via Vite (se `apps/web/vite.config.ts`).
-Mobil pekar på `EXPO_PUBLIC_API_URL` (default `http://localhost:3002`).
+Web proxar `/api/*` → `http://localhost:3001` via Vite (se `apps/web/vite.config.ts`).
+Mobil pekar på `EXPO_PUBLIC_API_URL` (default `http://localhost:3001`).
 
 ## Förkrav
 
@@ -47,7 +45,7 @@ Mobil pekar på `EXPO_PUBLIC_API_URL` (default `http://localhost:3002`).
 # 1. Installera alla workspace-beroenden
 pnpm install
 
-# 2. Ange en egen utvecklingsdatabas (inte den Hono använde). Hemligheten sparas utanför
+# 2. Ange en egen utvecklingsdatabas. Hemligheten sparas utanför
 #    repot med dotnet user-secrets, aldrig i appsettings.json.
 cd apps/api
 dotnet user-secrets set "ConnectionStrings:Default" "Host=...;Database=...;Username=...;Password=...;SSL Mode=Require" --project Nathanget.Api
@@ -69,14 +67,13 @@ dotnet user-secrets set "Email:User" "adress@gmail.com" --project Nathanget.Api
 dotnet user-secrets set "Email:Password" "app-lösenordet" --project Nathanget.Api
 ```
 
-> Så länge `apps/backend` finns kvar startar `pnpm dev` även den, och då behövs dess `.env`.
-> Starta annars bara det du behöver: `pnpm --filter @nathanget/api --filter @nathanget/web dev`.
+> Starta bara det du behöver: `pnpm --filter @nathanget/api --filter @nathanget/web dev`.
 
 Standardportar i dev:
 
 | Tjänst        | URL                   |
 | ------------- | --------------------- |
-| API (.NET)    | http://localhost:3002 |
+| API (.NET)    | http://localhost:3001 |
 | Web           | http://localhost:5173 |
 | Mobile (Expo) | http://localhost:8081 |
 
@@ -104,14 +101,14 @@ Lokalt: `dotnet user-secrets`. Produktion: miljövariabler med `__` i stället f
 | `Email:Host`, `Email:Port`  | SMTP-server, default `smtp.gmail.com` och `587` (STARTTLS)                              |
 | `Cors:Origins`              | Tillåtna origins, default webben (5173) och Expo (8081)                                 |
 
-I Development finns API-dokumentationen på http://localhost:3002/scalar och
-OpenAPI-dokumentet på http://localhost:3002/openapi/v1.json.
+I Development finns API-dokumentationen på http://localhost:3001/scalar och
+OpenAPI-dokumentet på http://localhost:3001/openapi/v1.json.
 
 ### `apps/mobile`
 
 | Variabel              | Beskrivning                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------------ |
-| `EXPO_PUBLIC_API_URL` | URL till backend (default `http://localhost:3002`). På en telefon: datorns IP. Blir publik |
+| `EXPO_PUBLIC_API_URL` | URL till backend (default `http://localhost:3001`). På en telefon: datorns IP. Blir publik |
 
 ## API-kontraktet: C# → web och mobil
 
@@ -214,11 +211,11 @@ frivilligt, efternamn samlas inte in.
 ## CI
 
 `.github/workflows/ci.yml` körs vid push och PR mot `main`. Den installerar beroenden,
-kollar formatering (`prettier --check`), genererar Prisma-klienten (tas bort i #55) och kör `lint`,
+kollar formatering (`prettier --check`) och kör `lint`,
 `typecheck`, `test` och `build` – men bara på de paket som påverkats av ändringen
 (`turbo run ... --filter="...[ref]"`).
 
-Ett separat `security`-jobb kör `prisma validate`, `pnpm audit --prod` (high+), kontroll av
+Ett separat `security`-jobb kör `pnpm audit --prod` (high+), kontroll av
 NuGet-paketen och gitleaks (hemlighetsskanning). `.github/workflows/codeql.yml` kör CodeQL
 för TypeScript och C# vid push, PR och varje måndag, och `.github/dependabot.yml` föreslår veckovisa uppdateringar av
 npm- och NuGet-beroenden och GitHub Actions. Pågående CI-körningar för samma ref avbryts när en
@@ -234,7 +231,6 @@ Kör samma steg som CI innan du pushar:
 ```bash
 pnpm install --frozen-lockfile
 pnpm format:check
-pnpm --filter @nathanget/backend prisma:generate
 pnpm turbo run lint typecheck test build --filter="...[HEAD^1]"
 ```
 

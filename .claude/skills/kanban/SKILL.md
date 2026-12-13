@@ -32,7 +32,7 @@ ID:n, kommandon och regler står i `AGENTS.md` § Kanban. Läs den delen först.
 ## Föreslå nästa kort
 
 - Avsluta det som pågår först.
-- **Avsluta .NET-migreringen först** (#53 och #55), så att nya funktioner inte byggs medan den gamla Hono-backenden ligger kvar. #56 behövs först inför produktion.
+- **.NET:** #53 väntar på en inloggningsskärm i mobilen, och #56 behövs först inför produktion. Inget av dem stoppar nya funktioner i webben.
 - Säkerhetskort som andra funktioner bygger på (t.ex. åldersband och separation minderårig/vuxen) går före funktioner där användare kontaktar varandra (Flaskpost, Vänner, Gästbok, Gruppchatt).
 - Föredra kort som är små nog för en session. Är ett kort stort – föreslå att dela upp det i flera kort.
 

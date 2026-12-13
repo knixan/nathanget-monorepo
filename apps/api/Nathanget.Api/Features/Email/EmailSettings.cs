@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Nathanget.Api.Features.Email;
 
-/// <summary>SMTP för utgående mejl. Standard är Gmail med app-lösenord (som i Hono).</summary>
+/// <summary>SMTP för utgående mejl. Standard är Gmail med app-lösenord.</summary>
 public sealed class EmailSettings
 {
     public const string Section = "Email";

@@ -2,7 +2,7 @@ using Nathanget.Api.Rules;
 
 namespace Nathanget.Tests;
 
-/// <summary>Motsvarar profileSchema-testerna i shared-types.</summary>
+/// <summary>Reglerna för profilens fält.</summary>
 public class ProfileRulesTests
 {
     private static readonly ProfileInput Tom = new("", "", "", "", "", "", "", "", []);

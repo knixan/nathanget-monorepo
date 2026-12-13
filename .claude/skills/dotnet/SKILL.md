@@ -1,15 +1,14 @@
 ---
 name: dotnet
-description: "Kontext för C#/.NET-backenden i Näthänget (apps/api, ASP.NET Core 10, Identity, EF Core + Npgsql, xUnit v3) och migreringen från Hono. Use when working in apps/api, writing C#, .csproj/.slnx, EF Core migrations, ASP.NET Core Identity, SignalR, OpenAPI/api-client generation, or on any [.NET] kanban card (#48–#55)."
+description: "Kontext för C#/.NET-backenden i Näthänget (apps/api, ASP.NET Core 10, Identity, EF Core + Npgsql, xUnit v3). Use when working in apps/api, writing C#, .csproj/.slnx, EF Core migrations, ASP.NET Core Identity, SignalR, OpenAPI/api-client generation, or on any [.NET] kanban card (#48–#56)."
 ---
 
 # .NET-backenden i Näthänget
 
 ## Läge (uppdatera när det ändras)
 
-- **Klienterna kör mot `apps/api`** (ASP.NET Core) sedan #52/#53. `apps/backend` (Hono) och `packages/shared-types` ligger kvar tills #55, men används inte. Ändra inget där.
-- Kanban: område `[.NET]`, kort **#48–#56**. Kvar: manuellt test på telefon (#53), #55 (ta bort Hono, merga till `main`, port 3001) och #56 (inför produktion).
-- Branchen är `dotnet-backend` tills den mergas.
+- **Migreringen är klar** (#55). `apps/api` (ASP.NET Core) är den enda backenden. Den gamla Hono-backenden finns kvar i git under taggen `v1-hono`.
+- Kanban: område `[.NET]`, kort **#48–#56**. Kvar: manuellt test på telefon (#53) och #56 (inför produktion).
 
 ## Versioner
 
@@ -18,7 +17,7 @@ description: "Kontext för C#/.NET-backenden i Näthänget (apps/api, ASP.NET Co
 | .NET / ASP.NET Core / EF Core         | **10** (LTS, stöd till 2028-11) | .NET 11 (STS) finns men används inte. Mallar och exempel på nätet kan gälla 8 eller 11 – kontrollera. |
 | Npgsql.EntityFrameworkCore.PostgreSQL | samma major som EF Core (10)    |                                                                                                       |
 | xUnit                                 | **v3** (`xunit.v3`)             | v2 är i underhållsläge. Många exempel på nätet är v2 – paketnamn och vissa API:er skiljer sig.        |
-| PostgreSQL                            | Neon, som idag                  | Egen utvecklingsdatabas (Neon-branch) för migreringen – rör inte befintlig data.                      |
+| PostgreSQL                            | Neon                            | Egen utvecklingsdatabas (Neon-branch), aldrig produktionens.                                          |
 
 ## Dokumentation – gissa inte
 
@@ -69,7 +68,7 @@ Börja enkelt. Inför fler lager först när något faktiskt växer.
 ### Beslut (fattade i #48)
 
 - **Minimal API**, inte controllers. Varje område har en `Map<Område>Endpoints(this IEndpointRouteBuilder)` i `Features/<Område>/` som anropas från `Program.cs`. Nya grupper får `.RequireRateLimiting(RateLimiting.Api)`.
-- **Port 3002** under migreringen, eftersom Hono har 3001 och `pnpm dev` startar båda. Byts till 3001 i #55. Scalar finns på `http://localhost:3002/scalar` och OpenAPI på `/openapi/v1.json`, bara i Development.
+- **Port 3001.** Scalar finns på `http://localhost:3001/scalar` och OpenAPI på `/openapi/v1.json`, bara i Development.
 - **Felsvar** är alltid `ErrorResponse` (`{ "error": "…" }`). Oväntade fel tas om hand av `GenericExceptionHandler`.
 - **Inställningar** ligger i options-klasser med DataAnnotations och `ValidateOnStart`, till exempel `ConnectionStringSettings` och `CorsSettings`.
 - **Tester:** `ApiFactory` (`WebApplicationFactory<Program>`) kör i Production-läge mot en databas som inte går att nå. Tester som behöver en riktig databas använder `DatabaseApiFactory` (Testcontainers, kräver Docker) via `[Collection(DatabaseCollection.Name)]`. Containern delas, så varje test skapar egna användare med `TestUser.New()` och en egen `CreateBrowser()` (egna cookies och egen IP för rate limiting).
@@ -102,7 +101,7 @@ Samma regler som i `AGENTS.md` § Domänregler, översatta:
 ## Databas
 
 - `dotnet ef migrations add <Namn> --project Nathanget.Api -o Data/Migrations` skapar en migrering, och `dotnet ef database update` kör den. Kräver `dotnet tool install --global dotnet-ef`.
-- Säg till innan en migrering raderar eller ändrar data. `dotnet ef database drop` och liknande kräver uttryckligt godkännande i ett nytt meddelande, precis som `prisma migrate reset`.
+- Säg till innan en migrering raderar eller ändrar data. `dotnet ef database drop` och liknande kräver uttryckligt godkännande i ett nytt meddelande.
 - Inga befintliga användare migreras från Better Auth (utvecklingsfas). Identity-tabellerna skapas i den nya utvecklingsdatabasen.
 
 ## Kommandon
@@ -113,7 +112,7 @@ Kör från `apps/api` (eller via `pnpm --filter` när `package.json` finns):
 dotnet build Nathanget.slnx
 dotnet test --solution Nathanget.slnx # MTP-läge (se nedan) – --solution måste anges
 dotnet format Nathanget.slnx          # verify: --verify-no-changes
-dotnet run --project Nathanget.Api    # port 3002 under migreringen (3001 = Hono)
+dotnet run --project Nathanget.Api    # port 3001
 dotnet user-secrets set "ConnectionStrings:Default" "<...>" --project Nathanget.Api
 ```
 

@@ -1,5 +1,4 @@
 # fetch-depth: 0 — Turborepo måste kunna jämföra mot tidigare commits för att räkna ut vad som ändrats; ett standard shallow-checkout (senaste commiten) räcker inte.
-# DATABASE_URL i Prisma-stegen är en påhittad platshållare, inte en riktig hemlighet — prisma generate/validate kopplar aldrig upp mot databasen, de bara läser schema-filen. Sedan Prisma 7 behövs den egentligen inte (prisma.config.ts faller tillbaka på ""), men den skadar inte.
 # --filter="...[ref]" — ... betyder "plus allt som beror på de ändrade paketen", [ref] är jämförelsepunkten (föregående commit vid push till main, PR:ens bas-branch vid pull request).
 name: CI
 
@@ -42,11 +41,6 @@ jobs:
 
       - run: pnpm format:check
 
-      - name: Generate Prisma client
-        run: pnpm --filter @nathanget/backend prisma:generate
-        env:
-          DATABASE_URL: "postgresql://user:password@localhost:5432/db"
-
       - name: Determine comparison ref
         id: base
         run: |
@@ -75,14 +69,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Validate Prisma schema
-        run: pnpm --filter @nathanget/backend exec prisma validate
-        env:
-          DATABASE_URL: "postgresql://user:password@localhost:5432/db"
-
-      # Rapporterar sårbarheter utan att blockera: kvarvarande träffar kommer från Expos
-      # byggverktyg (@better-auth/expo > expo > @expo/cli) som inte körs i backend-runtime.
-      # Ta bort continue-on-error när uppströms har uppdaterat.
+      # Rapporterar sårbarheter utan att blockera. De flesta kommer från Expos och React Natives
+      # verktyg, men några från bibliotek som webben och mobilen använder (t.ex. zod och seroval).
+      # Ta bort continue-on-error när de är uppdaterade.
       - name: Audit production dependencies
         continue-on-error: true
         run: pnpm audit --prod --audit-level=high

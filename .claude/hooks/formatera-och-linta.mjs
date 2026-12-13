@@ -61,7 +61,7 @@ if (abs.endsWith(".cs")) {
 }
 
 // 1. Prettier – prettier.config.mjs och .prettierignore i roten gäller.
-//    --ignore-unknown: filtyper Prettier inte kan (t.ex. .prisma, .sql) hoppas över.
+//    --ignore-unknown: filtyper Prettier inte kan (t.ex. .sql) hoppas över.
 const prettier = bin(repo, "prettier", "bin", "prettier.cjs");
 if (prettier) {
   try {

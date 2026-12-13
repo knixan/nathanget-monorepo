@@ -3,7 +3,7 @@ namespace Nathanget.Api.Http;
 public static class SecurityHeaders
 {
     /// <summary>
-    /// Säkerhetsheaders på alla svar (motsvarar Honos <c>secureHeaders()</c>).
+    /// Säkerhetsheaders på alla svar.
     /// API:t serverar bara JSON, så CSP kan vara helt stängd.
     /// </summary>
     public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app) =>

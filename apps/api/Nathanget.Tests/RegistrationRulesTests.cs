@@ -2,7 +2,7 @@ using Nathanget.Api.Rules;
 
 namespace Nathanget.Tests;
 
-/// <summary>Motsvarar user-rules.test.ts och registerSchema-testerna i shared-types.</summary>
+/// <summary>Reglerna för registrering: ålder, smeknamn, lösenord och villkor.</summary>
 public class RegistrationRulesTests
 {
     // Fast "idag" så att testerna inte slutar fungera när åren går.

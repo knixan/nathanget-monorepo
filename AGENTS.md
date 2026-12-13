@@ -6,15 +6,13 @@ Skriv på **svenska**: UI-texter, kommentarer, felmeddelanden, kanban-kort och c
 
 Ett socialt nätverk för unga (från **13 år**). Säkerhet för minderåriga går före funktioner – se Domänregler.
 
-| Del                      | Teknik                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `apps/api`               | ASP.NET Core 10 (Minimal API), Identity, EF Core + Npgsql (PostgreSQL/Neon), MailKit  |
-| `apps/web`               | Vite, React 19, TanStack Router + Query, Tailwind v4, shadcn, oxlint                  |
-| `apps/mobile`            | Expo 57 (React Native), expo-router – **läs `apps/mobile/AGENTS.md`**                 |
-| `packages/api-client`    | typer, zod-scheman och gränser som **genereras från C#**, plus delad klientkod        |
-| `packages/design-tokens` | färger, rundningar och typsnitt för web och mobil                                     |
-| `apps/backend`           | **Gammal** Hono-backend. Används inte av klienterna och tas bort i #55 – ändra inget. |
-| `packages/shared-types`  | **Gammalt**, används bara av Hono-backenden. Tas bort i #55 – importera det aldrig.   |
+| Del                      | Teknik                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `apps/api`               | ASP.NET Core 10 (Minimal API), Identity, EF Core + Npgsql (PostgreSQL/Neon), MailKit |
+| `apps/web`               | Vite, React 19, TanStack Router + Query, Tailwind v4, shadcn, oxlint                 |
+| `apps/mobile`            | Expo 57 (React Native), expo-router – **läs `apps/mobile/AGENTS.md`**                |
+| `packages/api-client`    | typer, zod-scheman och gränser som **genereras från C#**, plus delad klientkod       |
+| `packages/design-tokens` | färger, rundningar och typsnitt för web och mobil                                    |
 
 Arbetar du i C# eller i `apps/api` – läs skillen `.claude/skills/dotnet` först (struktur, beslut, fallgropar och dokumentationslänkar).
 
@@ -85,7 +83,7 @@ Sorterat efter hur mycket biblioteket används i projektet:
 Kör från **repo-roten**.
 
 ```bash
-pnpm dev                     # alla appar (api 3002, web 5173, expo 8081, gamla Hono 3001)
+pnpm dev                     # alla appar (api 3001, web 5173, expo 8081)
 pnpm --filter @nathanget/web dev
 pnpm --filter @nathanget/api dev
 pnpm generate:api            # efter ändrat API-kontrakt: C# → openapi.json → zod och typer
@@ -121,7 +119,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 ```
 
 - **Max ca 10 rader och 2 frågor.** Hoppa över för småfix (stavfel, formatering, kanban, konfig utan lärdom).
-- **Utgå från det som just byggdes**, inte allmänna övningar. Rotera ämnen: TypeScript, React, TanStack Router/Query, C#/.NET, ASP.NET Core, Identity, EF Core, PostgreSQL, säkerhet, React Native/Expo, testning (Vitest, xUnit), verktyg (git, pnpm, Turborepo, CI). Under .NET-migreringen: jämför gärna med hur samma sak gjordes i Hono-koden.
+- **Utgå från det som just byggdes**, inte allmänna övningar. Rotera ämnen: TypeScript, React, TanStack Router/Query, C#/.NET, ASP.NET Core, Identity, EF Core, PostgreSQL, säkerhet, React Native/Expo, testning (Vitest, xUnit), verktyg (git, pnpm, Turborepo, CI).
 - **Avslöja inte svaren.** Vänta på användarens svar, rätta kort (rätt/delvis/fel + det viktigaste i 2–4 meningar). Säger hen "vet inte": ledtråd först.
 - **Logga** varje block i `.claude/larande/logg.md` (privat, gitignore) i samma format som de som redan finns, och uppdatera status när användaren har svarat (`ny` → `rätt`/`delvis`/`fel` + datum). Frågor med `fel` tas upp igen i ett senare block eller i `/quiz`.
 - **Nivå:** användaren kan bygga projekt och förstår helheten, men har skrivit lite kod själv på sistone. Svarar hen lätt rätt – gå djupare (avvägningar, alternativ). Svarar hen fel – enklare och mer konkret.
@@ -131,7 +129,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 
 - **Committa och pusha aldrig.** Användaren committar själv. En hook stoppar `git commit` och `git push`.
 - Avsluta med ett commit-meddelande på svenska: kort rubrik, tom rad, punktlista. Sist: `Co-Authored-By`-raden från systemet.
-- CI (`.github/workflows/ci.yml`) kör format:check, lint, typecheck, test och build på påverkade paket vid push och PR mot `main`, plus ett säkerhetsjobb (prisma validate, audit av npm och NuGet, gitleaks) och CodeQL för TypeScript och C#.
+- CI (`.github/workflows/ci.yml`) kör format:check, lint, typecheck, test och build på påverkade paket vid push och PR mot `main`, plus ett säkerhetsjobb (audit av npm och NuGet, gitleaks) och CodeQL för TypeScript och C#.
 
 ## Databas
 
@@ -139,7 +137,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 - Ny migrering: `dotnet ef migrations add <Namn> --project Nathanget.Api -o Data/Migrations`. Läs den innan du går vidare. Kör den: `dotnet ef database update --project Nathanget.Api`.
 - Testerna kör migreringarna mot en tom PostgreSQL i Docker och misslyckas om modellen har ändrats utan migrering.
 - Säg till innan en migrering raderar eller ändrar befintlig data. Föredra att lägga till kolumner (nullable eller med default) framför att döpa om eller droppa.
-- `dotnet ef database drop`, `dotnet ef migrations remove` på en körd migrering och `prisma migrate reset` kräver alltid uttryckligt godkännande från användaren i ett nytt meddelande.
+- `dotnet ef database drop` och `dotnet ef migrations remove` på en körd migrering kräver alltid uttryckligt godkännande från användaren i ett nytt meddelande.
 
 ## Kanban
 

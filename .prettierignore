@@ -7,6 +7,5 @@ node_modules
 .env.*
 **/.env.example
 **/routeTree.gen.ts
-apps/backend/prisma/migrations
 apps/web/public/icons.svg
 apps/web/public/favicon.svg

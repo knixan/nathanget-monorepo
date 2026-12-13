@@ -12,7 +12,7 @@ här steget fångar det.
 ## 1. Starta mot en tillfällig databas
 
 Använd aldrig användarens egen utvecklingsdatabas: den ligger i `user-secrets` och används om
-du inte anger något annat. Kolla först att portarna 3002 och 5173 är lediga. Går redan en
+du inte anger något annat. Kolla först att portarna 3001 och 5173 är lediga. Går redan en
 server där är den troligen användarens: rör den inte, fråga.
 
 ```bash
@@ -32,7 +32,7 @@ pnpm --filter @nathanget/web dev
 ```
 
 `Email__User=""` gör att inga riktiga mejl skickas: de skrivs i `api.log`. Vänta tills
-`http://localhost:3002/health` svarar.
+`http://localhost:3001/health` svarar.
 
 Svarar Docker inte: säg det, be användaren starta Docker Desktop, och gå inte över till den
 riktiga databasen.
@@ -106,7 +106,7 @@ i mörkt läge.
 ## 7. Städa
 
 Stoppa de servrar **du** startat och `docker stop nathanget-granska` (databasen försvinner).
-Kontrollera att 3002 och
+Kontrollera att 3001 och
 5173 är lediga efteråt: på Windows kan Vite leva kvar när kommandot stoppats. Behöver användaren prova samma sak: låt allt gå tills hen svarat, och säg att det är igång.
 
 ## Ut

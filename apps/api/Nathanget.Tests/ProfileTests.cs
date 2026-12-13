@@ -6,7 +6,7 @@ using Nathanget.Api.Features.Profiles;
 
 namespace Nathanget.Tests;
 
-/// <summary>Profil-endpoints: samma kontrakt som Hono, och inget privat läcker.</summary>
+/// <summary>Profil-endpoints: kontraktet stämmer och inget privat läcker.</summary>
 [Collection(DatabaseCollection.Name)]
 public class ProfileTests(DatabaseApiFactory factory)
 {

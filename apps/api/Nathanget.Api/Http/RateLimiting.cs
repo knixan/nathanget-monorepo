@@ -5,7 +5,7 @@ namespace Nathanget.Api.Http;
 public static class RateLimiting
 {
     /// <summary>
-    /// Policy för vanliga API-endpoints: 120 anrop/minut per IP (som apiLimiter i Hono).
+    /// Policy för vanliga API-endpoints: 120 anrop/minut per IP.
     /// Används med <c>.RequireRateLimiting(RateLimiting.Api)</c> på varje ny endpoint-grupp.
     /// </summary>
     public const string Api = "api";

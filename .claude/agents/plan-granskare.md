@@ -22,7 +22,7 @@ bara för att läsa: `git diff`, `git log`, `git show`, `git ls-files`,
    API-kontraktet ska ändras.
 3. Läs sedan diffen fil för fil, och de nya filerna du fått listade, och matcha mot listan.
 
-Planen vinner över kortet: en korttext är ofta äldre och kan beskriva den gamla Hono-backenden.
+Planen vinner över kortet: en korttext är ofta äldre och kan beskriva den borttagna Hono-backenden.
 Där de skiljer sig, rapportera det; välj inte i tysthet.
 
 Hoppa över planpunkter som är handlingar snarare än kod: kör testerna, prova i appen, flytta

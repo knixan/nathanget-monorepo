@@ -21,7 +21,7 @@ builder.Services.AddOptions<CorsSettings>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-// Samma gräns som Hono-backenden (bodyLimit 100 kB).
+// API:t tar bara emot JSON, så 100 kB räcker gott. Större anrop nekas (413).
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 100 * 1024);
 
 // --- Databas ---
@@ -68,7 +68,7 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
-    // http://localhost:3002/openapi/v1.json och http://localhost:3002/scalar
+    // http://localhost:3001/openapi/v1.json och http://localhost:3001/scalar
     app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference().AllowAnonymous();
 }
