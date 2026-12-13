@@ -10,18 +10,21 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { authClient, signUp, VERIFY_EMAIL_CALLBACK_URL } from "@/lib/auth-client";
+import { resendVerification, signUp } from "@/lib/auth-client";
 import {
+  ApiError,
+  errorMessage,
   registerSchema,
   sexAssignedAtBirthValues,
+  toDateString,
   type RegisterInput,
-} from "@nathanget/shared-types";
+} from "@nathanget/api-client";
 
 export const Route = createFileRoute("/register")({
   component: RegisterPage,
 });
 
-const today = new Date().toISOString().slice(0, 10);
+const today = toDateString(new Date());
 
 const sexOptions = sexAssignedAtBirthValues.map((value) => ({
   value,
@@ -48,41 +51,31 @@ function RegisterPage() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setServerError(null);
-    const firstName = values.firstName?.trim() || undefined;
-    const { error } = await signUp.email({
-      name: firstName ?? values.username,
-      firstName,
-      username: values.username,
-      email: values.email,
-      password: values.password,
-      birthDate: new Date(values.birthDate),
-      sexAssignedAtBirth: values.sexAssignedAtBirth,
-      termsAcceptedAt: new Date(),
-      callbackURL: VERIFY_EMAIL_CALLBACK_URL,
-    });
-
-    if (error) {
-      // Upptaget smeknamn: visa felet vid fältet.
-      if (error.code === "USERNAME_IS_ALREADY_TAKEN") {
-        form.setError("username", { message: "Smeknamnet är upptaget. Välj ett annat." });
+    try {
+      await signUp(values);
+    } catch (error) {
+      // 409 = upptaget smeknamn: visa felet vid fältet.
+      if (error instanceof ApiError && error.status === 409) {
+        form.setError("username", { message: error.message });
       } else {
-        setServerError(error.message ?? "Något gick fel. Försök igen.");
+        setServerError(errorMessage(error));
       }
       return;
     }
 
-    // Obs: en redan registrerad e-post ger också "success" (Better Auth avslöjar
+    // Obs: en redan registrerad e-post ger också "success" (servern avslöjar
     // inte vilka adresser som har konton). Bekräftelseskärmen tar höjd för det.
     setRegisteredEmail(values.email);
   });
 
-  async function resendVerification() {
+  async function resend() {
     if (!registeredEmail) return;
-    await authClient.sendVerificationEmail({
-      email: registeredEmail,
-      callbackURL: VERIFY_EMAIL_CALLBACK_URL,
-    });
-    setResent(true);
+    try {
+      await resendVerification(registeredEmail);
+      setResent(true);
+    } catch (error) {
+      setServerError(errorMessage(error));
+    }
   }
 
   if (registeredEmail) {
@@ -119,10 +112,15 @@ function RegisterPage() {
             {resent ? (
               <p className="text-cyan">Ny länk skickad.</p>
             ) : (
-              <Button type="button" variant="outline" size="sm" onClick={resendVerification}>
+              <Button type="button" variant="outline" size="sm" onClick={resend}>
                 Skicka länken igen
               </Button>
             )}
+            {serverError ? (
+              <p className="text-destructive" role="alert">
+                {serverError}
+              </p>
+            ) : null}
           </div>
         </div>
       </AuthLayout>

@@ -1,6 +1,6 @@
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold } from "@expo-google-fonts/inter";
 import { SpaceGrotesk_400Regular, SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, Theme, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -8,10 +8,9 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 
 import { Colors, Fonts } from "@/constants/theme";
+import { queryClient } from "@/lib/query-client";
 
 SplashScreen.preventAutoHideAsync();
-
-const queryClient = new QueryClient();
 
 const NathangetLight: Theme = {
   dark: false,

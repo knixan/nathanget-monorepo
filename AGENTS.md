@@ -6,34 +6,55 @@ Skriv på **svenska**: UI-texter, kommentarer, felmeddelanden, kanban-kort och c
 
 Ett socialt nätverk för unga (från **13 år**). Säkerhet för minderåriga går före funktioner – se Domänregler.
 
-| Del                      | Teknik                                                                |
-| ------------------------ | --------------------------------------------------------------------- |
-| `apps/backend`           | Hono, Better Auth, Prisma 7 (PostgreSQL/Neon), Nodemailer             |
-| `apps/web`               | Vite, React 19, TanStack Router + Query, Tailwind v4, shadcn, oxlint  |
-| `apps/mobile`            | Expo 57 (React Native), expo-router – **läs `apps/mobile/AGENTS.md`** |
-| `packages/shared-types`  | zod-scheman, typer och konstanter som delas av backend, web och mobil |
-| `packages/design-tokens` | färger, rundningar och typsnitt för web och mobil                     |
+| Del                      | Teknik                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `apps/api`               | ASP.NET Core 10 (Minimal API), Identity, EF Core + Npgsql (PostgreSQL/Neon), MailKit  |
+| `apps/web`               | Vite, React 19, TanStack Router + Query, Tailwind v4, shadcn, oxlint                  |
+| `apps/mobile`            | Expo 57 (React Native), expo-router – **läs `apps/mobile/AGENTS.md`**                 |
+| `packages/api-client`    | typer, zod-scheman och gränser som **genereras från C#**, plus delad klientkod        |
+| `packages/design-tokens` | färger, rundningar och typsnitt för web och mobil                                     |
+| `apps/backend`           | **Gammal** Hono-backend. Används inte av klienterna och tas bort i #55 – ändra inget. |
+| `packages/shared-types`  | **Gammalt**, används bara av Hono-backenden. Tas bort i #55 – importera det aldrig.   |
 
-> **Migrering till .NET pågår.** Backenden ska ersättas av ASP.NET Core 10 i `apps/api` (branch `dotnet-backend`, kanban `[.NET]` #48–#55). Arbetar du i C#, i `apps/api` eller på ett `[.NET]`-kort – läs skillen `.claude/skills/dotnet` först. Bygg inte nya funktioner i Hono-backenden under tiden utan att fråga. Resten av den här filen beskriver Hono-stacken tills #54 är gjort; domänreglerna gäller oavsett språk.
+Arbetar du i C# eller i `apps/api` – läs skillen `.claude/skills/dotnet` först (struktur, beslut, fallgropar och dokumentationslänkar).
 
 ### Gör så här
 
-- **Validering, gränser och konstanter** som används på fler än ett ställe → `packages/shared-types/src/index.ts`. Samma zod-schema används i formuläret och på servern. Kopiera aldrig ett schema eller en gräns (t.ex. `MIN_AGE`, `MAX_BIO_LENGTH`) till en app.
+- **Validering, gränser och konstanter** skrivs på ett ställe: C# i `apps/api/Nathanget.Api/Rules/`. De beskrivs för klienterna i `Http/OpenApiContract.cs` och kommer till web och mobil med `pnpm generate:api`. Skriv aldrig in en gräns (t.ex. `MIN_AGE`, `MAX_BIO_LENGTH`) i en klient – importera den från `@nathanget/api-client`.
+- **Ändrat API-kontrakt** (endpoint, DTO eller gräns) → kör `pnpm generate:api` och ta med `packages/api-client/openapi.json` och `src/generated` i committen. Redigera dem aldrig för hand – testerna stoppar inaktuell kod.
+- **Formulärens scheman** (bekräfta lösenord, trimning) → `packages/api-client/src/forms.ts`, ovanpå de genererade. Svenska feltexter → `messages.ts`, samma texter som i `Rules/`.
 - **Färger, rundningar och typsnitt** → `packages/design-tokens/src/index.ts`, kör sedan `pnpm --filter @nathanget/design-tokens generate`. Hårdkoda aldrig en färg i en app och redigera aldrig `theme.css` (genereras). Komponenter delas inte: webben använder shadcn, mobilen `StyleSheet` och `constants/theme.ts`.
-- **Ny endpoint** → `apps/backend/src/index.ts`. Inloggning krävs med `requireAuth`. Ett nytt route-prefix ska ha `apiLimiter` (`app.use("/prefix/*", apiLimiter)`).
-- **Rena regler** (utan databas, env eller nätverk) → `apps/backend/src/lib/user-rules.ts` eller en ny fil bredvid, med tester. Sådana filer får aldrig importera `env.ts`, `prisma.ts` eller `auth.ts` – då går de inte att testa.
+- **Ny endpoint** → `apps/api/Nathanget.Api/Features/<Område>/`, med `RequireAuthorization()` (eller ett medvetet `AllowAnonymous()`) och `RequireRateLimiting(...)`. `EndpointSecurityTests` stoppar den som glömmer.
+- **Rena regler** (utan databas, konfiguration eller nätverk) → `Rules/`, med enhetstester.
 - **Ny sida i webben** → `apps/web/src/routes/`. Sidor som kräver inloggning läggs under `routes/_authed/`. `routeTree.gen.ts` genereras – redigera den aldrig.
-- **API-anrop** går via `apps/web/src/lib/api.ts` (proxas `/api` → backend) respektive `EXPO_PUBLIC_API_URL` i mobilen. Auth går via `lib/auth-client.ts` i varje app.
+- **API-anrop** går via `request` i `apps/web/src/lib/api.ts` (cookie, proxas `/api` → backend) respektive `apps/mobile/src/lib/auth-client.ts` (token). In- och utloggning går via `lib/auth-client.ts` i varje app.
+
+## Arbetsflöde, skills och granskare
+
+Ett kanban-kort som ändrar API:t, webben eller mobilen följer `/arbetsflode`: sex steg med en grind per steg. Säg vilket steg du är på och hoppa inte över en grind.
+
+| Skill                 | När                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| `/arbetsflode`        | I början av varje uppgift som ändrar apparna. Styr stegen nedan.                                        |
+| `/grill-me`           | Steg 2: frågor tills planen är tydlig. Också för lösa idéer.                                            |
+| `/granska-i-appen`    | Steg 4: prova i webbläsaren mot en tillfällig databas, med skärmbilder.                                 |
+| `/granska-mot-planen` | Steg 5: **startas bara av användaren**. Kör `plan-granskare` och `regel-granskare` i `.claude/agents/`. |
+| `/granska-kritiskt`   | Steg 6: trygghet för minderåriga, säkerhet, API-kontraktet, UI och data.                                |
+| `/kanban`             | Visa tavlan, föreslå nästa kort, flytta och skapa kort.                                                 |
+| `/quiz`               | Repetition ur lärloggen (privat, ligger inte i git).                                                    |
+
+Reglerna står här i `AGENTS.md`. Skillsen beskriver hur man jobbar och hänvisar hit: skriv aldrig samma regel på två ställen.
 
 ## Domänregler (påverkar säkerhet för minderåriga)
 
-- **Servern har sista ordet.** Klientvalidering går att kringgå. Varje skrivning validerar med zod på servern (`safeParse` → 400 med första felmeddelandet). Registrering kontrolleras i `validateNewUser` (`user-rules.ts`), som anropas från better-auths `databaseHooks.user.create.before`.
-- **Användar-id kommer alltid från sessionen** (`c.get("session").user.id`), aldrig från body, query eller URL.
-- **Lämna aldrig ut mer än nödvändigt.** Hämta användardata med en uttrycklig `select` – returnera aldrig hela `user`-objektet. Andra användare får aldrig se e-post, exakt födelsedatum (bara ålder via `toPublicProfile`) eller `sexAssignedAtBirth`.
-- **Åldersgränsen** är `MIN_AGE` i `shared-types` och räknas bara på kalenderdatum (`calculateAge`). Ändra den aldrig utan att användaren ber om det.
+- **Servern har sista ordet.** Klientvalidering går att kringgå. Varje skrivning valideras på servern av en regel i `Rules/` (400 med första felet som `{ "error": "…" }`).
+- **Användar-id kommer alltid från inloggningen** (`principal.GetUserId()`), aldrig från body, query eller URL.
+- **Lämna aldrig ut mer än nödvändigt.** Projicera med `.Select(u => new XxxResponse(...))` – returnera aldrig entiteten `AppUser` (den innehåller lösenordshash och e-post). Andra användare får aldrig se e-post, exakt födelsedatum (bara ålder) eller `SexAssignedAtBirth`. Ett test kontrollerar exakt vilka fält som finns i svaret.
+- **Avslöja inte vem som har konto.** Registrering, ny verifieringslänk och inloggning svarar likadant oavsett om e-postadressen finns.
+- **Åldersgränsen** är `UserLimits.MinAge` och räknas bara på kalenderdatum (`Age.Calculate`). Ändra den aldrig utan att användaren ber om det.
 - **Planerat enligt kanban – bygg inte emot det:** hård separation mellan minderåriga och vuxna (i backend, inte som en inställning), ingen kontaktväg mellan vuxna och minderåriga, inga externa länkar/handles, inga synliga metrics (likes, följare, antal vänner), färdiga avatarer i stället för bilduppladdning.
-- **Fel läcker aldrig ut.** `app.onError` svarar `"Något gick fel"` – skicka aldrig `err.message` från Prisma eller liknande till klienten.
-- **Hemligheter** ligger bara i `.env` (gitignore). Nya miljövariabler läggs till i `apps/backend/src/lib/env.ts` (zod), i `.env.example` och i README.
+- **Fel läcker aldrig ut.** `GenericExceptionHandler` svarar `"Något gick fel"` – skicka aldrig `ex.Message` till klienten.
+- **Hemligheter** ligger i `dotnet user-secrets` lokalt och i miljövariabler i produktion, aldrig i `appsettings*.json`. Nya inställningar får en options-klass med `ValidateOnStart` och dokumenteras i README. Web och mobil har inga hemligheter: allt i `EXPO_PUBLIC_*` och Vites bundle är publikt.
 
 ## Dokumentation – gissa inte
 
@@ -44,46 +65,43 @@ Versionerna är nyare än det du lärt dig. Slå upp i dokumentationen innan du 
 
 Sorterat efter hur mycket biblioteket används i projektet:
 
-| Bibliotek    | Version | Används i       | Dokumentation                                                                                                                       |
-| ------------ | ------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| better-auth  | 1.7     | alla tre appar  | https://better-auth.com/docs/llms.txt (1.7 = "Latest"; byts den till 1.8 – se versionerna i https://better-auth.com/llms.txt)       |
-| zod          | 4       | alla + shared   | https://zod.dev/llms.txt                                                                                                            |
-| Hono         | 4.13    | backend         | https://hono.dev/llms.txt                                                                                                           |
-| Prisma       | 7.10    | backend         | https://www.prisma.io/docs/llms.txt (v7-sidor ligger under `/docs/orm/v7/`). Inte 8 – den är RC, fast npm-taggen `latest` pekar dit |
-| React Native | 0.86    | mobile          | https://reactnative.dev/llms.txt                                                                                                    |
-| Expo         | 57      | mobile          | https://docs.expo.dev/llms.txt + https://docs.expo.dev/versions/v57.0.0/ och `apps/mobile/AGENTS.md`                                |
-| TanStack     | –       | web, mobile     | https://tanstack.com/llms.txt (Router 1.170 i web, Query 5 i web och mobile)                                                        |
-| shadcn/ui    | –       | web             | https://ui.shadcn.com/llms.txt                                                                                                      |
-| Vite         | 8       | web             | https://vite.dev/llms.txt                                                                                                           |
-| Tailwind CSS | 4       | web             | https://tailwindcss.com/docs (ingen llms.txt)                                                                                       |
-| Nodemailer   | 10      | backend         | https://nodemailer.com/about/ (ingen llms.txt)                                                                                      |
-| Vitest       | 4       | backend, shared | https://vitest.dev/llms.txt                                                                                                         |
-| Turborepo    | 2       | repo            | https://turborepo.com/llms.txt                                                                                                      |
-| .NET         | 10 LTS  | api (migrering) | Ingen llms.txt – sidlänkar per ämne i `.claude/skills/dotnet/SKILL.md` (lägg till `?view=aspnetcore-10.0`)                          |
+| Bibliotek    | Version | Används i               | Dokumentation                                                                                              |
+| ------------ | ------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| .NET         | 10 LTS  | api                     | Ingen llms.txt – sidlänkar per ämne i `.claude/skills/dotnet/SKILL.md` (lägg till `?view=aspnetcore-10.0`) |
+| zod          | 4       | api-client, web, mobile | https://zod.dev/llms.txt                                                                                   |
+| Orval        | 8       | api-client              | https://orval.dev/llms.txt                                                                                 |
+| React Native | 0.86    | mobile                  | https://reactnative.dev/llms.txt                                                                           |
+| Expo         | 57      | mobile                  | https://docs.expo.dev/llms.txt + https://docs.expo.dev/versions/v57.0.0/ och `apps/mobile/AGENTS.md`       |
+| TanStack     | –       | web, mobile             | https://tanstack.com/llms.txt (Router 1.170 i web, Query 5 i web och mobile)                               |
+| shadcn/ui    | –       | web                     | https://ui.shadcn.com/llms.txt                                                                             |
+| Vite         | 8       | web                     | https://vite.dev/llms.txt                                                                                  |
+| Tailwind CSS | 4       | web                     | https://tailwindcss.com/docs (ingen llms.txt)                                                              |
+| MailKit      | 5       | api                     | https://github.com/jstedfast/MailKit (5.0 skiljer sig från 4 – se PortingGuide.md)                         |
+| Vitest       | 4       | packages                | https://vitest.dev/llms.txt                                                                                |
+| Turborepo    | 2       | repo                    | https://turborepo.com/llms.txt                                                                             |
 
 ## Kommandon
 
 Kör från **repo-roten**.
 
 ```bash
-pnpm dev                     # alla appar (backend 3001, web 5173, expo 8081)
+pnpm dev                     # alla appar (api 3002, web 5173, expo 8081, gamla Hono 3001)
 pnpm --filter @nathanget/web dev
+pnpm --filter @nathanget/api dev
+pnpm generate:api            # efter ändrat API-kontrakt: C# → openapi.json → zod och typer
 pnpm typecheck               # obs: typecheck, inte type-check
-pnpm lint                    # oxlint (web), eslint (mobile)
-pnpm test                    # vitest i shared-types, design-tokens och backend
-pnpm format                  # Prettier på hela repot (format:check i CI)
+pnpm lint                    # oxlint (web), eslint (mobile), dotnet format (api)
+pnpm test                    # vitest och xUnit – databastesterna kräver att Docker är igång
+pnpm format                  # Prettier (inte C#); C#: dotnet format i apps/api
 pnpm build
-
-# Databas (schema i apps/backend/prisma/schema.prisma)
-pnpm --filter @nathanget/backend prisma:generate
-pnpm --filter @nathanget/backend prisma:migrate   # ny migrering
-pnpm --filter @nathanget/backend prisma:studio
 ```
+
+Databas (kör från `apps/api`): se Databas nedan.
 
 ## Klart betyder
 
-1. `pnpm format:check`, `pnpm typecheck`, `pnpm lint` och `pnpm test` går igenom. Filer du ändrar formateras och lintas automatiskt av hooken – kör `pnpm format` om du skapat filer på annat sätt. Kör `pnpm build` vid ändringar i konfig, beroenden eller `shared-types`.
-2. Nya eller ändrade regler (validering, åldersgränser, behörighet, vad som lämnas ut) har tester i `packages/shared-types/src/*.test.ts` eller `apps/backend/src/**/*.test.ts`.
+1. `pnpm format:check`, `pnpm typecheck`, `pnpm lint` och `pnpm test` går igenom. Filer du ändrar formateras och lintas automatiskt av hooken – kör `pnpm format` (och `dotnet format` i `apps/api`) om du skapat filer på annat sätt. Kör `pnpm build` vid ändringar i konfig, beroenden eller `api-client`.
+2. Nya eller ändrade regler (validering, åldersgränser, behörighet, vad som lämnas ut) har tester i `apps/api/Nathanget.Tests`: enhetstester för `Rules/`, integrationstester för behörighet och för vad som lämnas ut. Delad klientkod testas i `packages/api-client`.
 3. Ändringar i UI: säg tydligt vad du **inte** har kunnat testa (t.ex. inloggade sidor, mobilappen på telefon).
 4. Kanban är uppdaterad (se nedan).
 5. Du har skrivit ett commit-meddelande.
@@ -103,7 +121,7 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 ```
 
 - **Max ca 10 rader och 2 frågor.** Hoppa över för småfix (stavfel, formatering, kanban, konfig utan lärdom).
-- **Utgå från det som just byggdes**, inte allmänna övningar. Rotera ämnen: TypeScript, React, TanStack Router/Query, Hono, Better Auth, Prisma/PostgreSQL, C#/.NET, ASP.NET Core, Identity, EF Core, säkerhet, React Native/Expo, testning (Vitest, xUnit), verktyg (git, pnpm, Turborepo, CI). Under .NET-migreringen: jämför gärna med hur samma sak gjordes i Hono-koden.
+- **Utgå från det som just byggdes**, inte allmänna övningar. Rotera ämnen: TypeScript, React, TanStack Router/Query, C#/.NET, ASP.NET Core, Identity, EF Core, PostgreSQL, säkerhet, React Native/Expo, testning (Vitest, xUnit), verktyg (git, pnpm, Turborepo, CI). Under .NET-migreringen: jämför gärna med hur samma sak gjordes i Hono-koden.
 - **Avslöja inte svaren.** Vänta på användarens svar, rätta kort (rätt/delvis/fel + det viktigaste i 2–4 meningar). Säger hen "vet inte": ledtråd först.
 - **Logga** varje block i `.claude/larande/logg.md` (privat, gitignore) i samma format som de som redan finns, och uppdatera status när användaren har svarat (`ny` → `rätt`/`delvis`/`fel` + datum). Frågor med `fel` tas upp igen i ett senare block eller i `/quiz`.
 - **Nivå:** användaren kan bygga projekt och förstår helheten, men har skrivit lite kod själv på sistone. Svarar hen lätt rätt – gå djupare (avvägningar, alternativ). Svarar hen fel – enklare och mer konkret.
@@ -113,14 +131,15 @@ Användaren vill fräscha upp och fördjupa sina kunskaper medan hen bygger – 
 
 - **Committa och pusha aldrig.** Användaren committar själv. En hook stoppar `git commit` och `git push`.
 - Avsluta med ett commit-meddelande på svenska: kort rubrik, tom rad, punktlista. Sist: `Co-Authored-By`-raden från systemet.
-- CI (`.github/workflows/ci.yml`) kör format:check, lint, typecheck, test och build på påverkade paket vid push och PR mot `main`, plus ett säkerhetsjobb (prisma validate, audit, gitleaks) och CodeQL.
+- CI (`.github/workflows/ci.yml`) kör format:check, lint, typecheck, test och build på påverkade paket vid push och PR mot `main`, plus ett säkerhetsjobb (prisma validate, audit av npm och NuGet, gitleaks) och CodeQL för TypeScript och C#.
 
 ## Databas
 
-- Ett schema: `apps/backend/prisma/schema.prisma`. Prisma 7: anslutningen ligger i `apps/backend/prisma.config.ts`, klienten genereras till `src/generated/prisma` (gitignore) och importeras från `../generated/prisma/client.js` – aldrig från `@prisma/client`. `lib/prisma.ts` använder driver adaptern `PrismaPg`.
-- Better Auth-modellerna (`user`, `session`, `account`, `verification`) har extrafält – ändra dem i både schemat och `user.additionalFields` i `lib/auth.ts` (och `inferAdditionalFields` i webbens `auth-client.ts`).
+- Modellen är `Data/AppUser.cs` + `Data/AppDbContext.cs` i `apps/api/Nathanget.Api`. Migreringarna i `Data/Migrations/` genereras – redigera dem bara om SQL:en måste justeras.
+- Ny migrering: `dotnet ef migrations add <Namn> --project Nathanget.Api -o Data/Migrations`. Läs den innan du går vidare. Kör den: `dotnet ef database update --project Nathanget.Api`.
+- Testerna kör migreringarna mot en tom PostgreSQL i Docker och misslyckas om modellen har ändrats utan migrering.
 - Säg till innan en migrering raderar eller ändrar befintlig data. Föredra att lägga till kolumner (nullable eller med default) framför att döpa om eller droppa.
-- `prisma migrate reset` kräver alltid uttryckligt godkännande från användaren i ett nytt meddelande.
+- `dotnet ef database drop`, `dotnet ef migrations remove` på en körd migrering och `prisma migrate reset` kräver alltid uttryckligt godkännande från användaren i ett nytt meddelande.
 
 ## Kanban
 

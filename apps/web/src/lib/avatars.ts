@@ -1,4 +1,4 @@
-import type { AvatarKey } from "@nathanget/shared-types";
+import type { AvatarKey } from "@nathanget/api-client";
 
 import profil1 from "@/assets/profilbilder/profil1.webp";
 import profil2 from "@/assets/profilbilder/profil2.webp";

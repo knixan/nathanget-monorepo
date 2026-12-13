@@ -11,14 +11,16 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { getMyProfile, updateMyProfile, type Profile } from "@/lib/api";
+import { getMyProfile, updateMyProfile } from "@/lib/api";
 import { avatarUrl } from "@/lib/avatars";
 import {
+  AVATAR_KEYS,
   MAX_BIO_LENGTH,
   profileSchema,
   SWEDISH_COUNTIES,
+  type Profile,
   type ProfileInput,
-} from "@nathanget/shared-types";
+} from "@nathanget/api-client";
 
 // Inloggning krävs – guarden ligger i routes/_authed.tsx.
 export const Route = createFileRoute("/_authed/profil/redigera")({
@@ -34,9 +36,10 @@ const favoriteFields = [
 
 function toFormValues(p: Profile): ProfileInput {
   return {
-    avatar: p.avatar ?? "",
+    // Ett val som inte längre finns visas som tomt i stället för att blockera formuläret.
+    avatar: AVATAR_KEYS.find((key) => key === p.avatar) ?? "",
     city: p.city ?? "",
-    county: p.county ?? "",
+    county: SWEDISH_COUNTIES.find((county) => county === p.county) ?? "",
     bio: p.bio ?? "",
     favoriteMusic: p.favoriteMusic ?? "",
     favoriteMovies: p.favoriteMovies ?? "",

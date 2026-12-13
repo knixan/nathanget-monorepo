@@ -1,11 +1,11 @@
-import { AVATAR_KEYS } from "@nathanget/shared-types";
+import { AVATAR_KEYS, type AvatarKey } from "@nathanget/api-client";
 
 import { avatarUrls } from "@/lib/avatars";
 import { cn } from "@/lib/utils";
 
 interface AvatarPickerProps {
   value: string;
-  onChange: (key: string) => void;
+  onChange: (key: AvatarKey | "") => void;
 }
 
 export function AvatarPicker({ value, onChange }: AvatarPickerProps) {

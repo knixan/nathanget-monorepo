@@ -5,6 +5,22 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+  # C#: versionerna ligger i apps/api/Directory.Packages.props.
+  - package-ecosystem: nuget
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # .NET-paketen släpps tillsammans och ska ha samma version.
+      dotnet:
+        patterns: ["Microsoft.*", "Npgsql.*"]
+    ignore:
+      # Stanna på .NET 10 (LTS) – ett byte av huvudversion görs medvetet, för hand.
+      - dependency-name: "Microsoft.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

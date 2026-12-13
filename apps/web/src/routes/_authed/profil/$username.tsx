@@ -20,8 +20,7 @@ function UserProfilePage() {
     retry: false, // en saknad profil är deterministisk – ingen idé att försöka igen
   });
 
-  const sessionUsername = (session?.user as { username?: string } | undefined)?.username;
-  const isOwn = sessionUsername?.toLowerCase() === username.toLowerCase();
+  const isOwn = session?.username === username.toLowerCase();
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">

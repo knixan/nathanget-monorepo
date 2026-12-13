@@ -1,7 +1,7 @@
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3001";
+import { createRequest } from "@nathanget/api-client";
 
-export async function fetchHealth() {
-  const res = await fetch(`${API_URL}/health`);
-  if (!res.ok) throw new Error("backend unreachable");
-  return res.json() as Promise<{ status: string }>;
+import { API_URL } from "@/lib/config";
+
+export function fetchHealth() {
+  return createRequest(API_URL, "omit")<{ status: string }>("/health");
 }

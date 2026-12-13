@@ -2,7 +2,7 @@ import { BookOpen, Film, Gamepad2, Music } from "lucide-react";
 import type { ReactNode } from "react";
 
 import heroBg from "@/assets/hero.webp";
-import type { ProfileFields } from "@/lib/api";
+import type { ProfileFields } from "@nathanget/api-client";
 import { avatarUrl } from "@/lib/avatars";
 
 interface ProfileViewProps {

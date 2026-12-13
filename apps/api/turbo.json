@@ -22,6 +22,7 @@
     },
     "test": {
       "dependsOn": ["^build", "build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/api-client/openapi.json"],
       "passThroughEnv": [
         "APPDATA",
         "LOCALAPPDATA",
@@ -35,7 +36,9 @@
         "NUGET_*",
         "HTTP_PROXY",
         "HTTPS_PROXY",
-        "NO_PROXY"
+        "NO_PROXY",
+        "DOCKER_*",
+        "TESTCONTAINERS_*"
       ]
     },
     "lint": {

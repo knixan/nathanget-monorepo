@@ -15,6 +15,18 @@ public sealed class GenericExceptionHandler(ILogger<GenericExceptionHandler> log
         Exception exception,
         CancellationToken cancellationToken)
     {
+        // Trasig JSON, fel Content-Type eller för stor body: klientens fel, inte vårt.
+        if (exception is BadHttpRequestException badRequest)
+        {
+            httpContext.Response.StatusCode = badRequest.StatusCode;
+            await httpContext.Response.WriteAsJsonAsync(
+                new ErrorResponse(badRequest.StatusCode == StatusCodes.Status413PayloadTooLarge
+                    ? "För stor förfrågan"
+                    : "Ogiltig förfrågan"),
+                cancellationToken);
+            return true;
+        }
+
         logger.LogError(
             exception,
             "Ohanterat fel i {Method} {Path}",

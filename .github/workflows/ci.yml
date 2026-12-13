@@ -31,7 +31,9 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      # apps/api (C#) körs via turbo som de andra paketen. Senaste SDK i 10-serien (LTS).
+      # apps/api (C#) körs via turbo som de andra paketen: lint = dotnet format --verify-no-changes.
+      # Testerna startar en egen PostgreSQL med Testcontainers (Docker finns på ubuntu-latest).
+      # Senaste SDK i 10-serien (LTS).
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -84,6 +86,15 @@ jobs:
       - name: Audit production dependencies
         continue-on-error: true
         run: pnpm audit --prod --audit-level=high
+
+      # Directory.Build.props gör varningar till fel, så kända sårbarheter (NU1901–1904) i
+      # NuGet-paketen stoppar här. Samma sak händer i varje lokalt bygge.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Audit NuGet packages
+        run: dotnet restore apps/api/Nathanget.slnx
 
       - name: Scan for secrets
         uses: gitleaks/gitleaks-action@v2

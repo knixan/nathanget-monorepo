@@ -9,14 +9,14 @@ ID:n, kommandon och regler står i `AGENTS.md` § Kanban. Läs den delen först.
 
 ## Användning
 
-| Användaren skriver       | Gör                                                                          |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| `/kanban`                | Visa tavlan (se nedan).                                                      |
-| `/kanban nästa`          | Föreslå nästa kort att jobba på, med motivering.                             |
-| `/kanban börja <sökord>` | Flytta kortet till _In Progress_, läs det och sammanfatta vad som ska göras. |
-| `/kanban klar <sökord>`  | Flytta kortet till _Done_.                                                   |
-| `/kanban nytt <titel>`   | Skapa en issue och lägg den i Todo. Saknas `[Område]` – föreslå ett.         |
-| `/kanban städa`          | Jämför _In Progress_ med koden och föreslå vad som kan flyttas.              |
+| Användaren skriver       | Gör                                                                   |
+| ------------------------ | --------------------------------------------------------------------- |
+| `/kanban`                | Visa tavlan (se nedan).                                               |
+| `/kanban nästa`          | Föreslå nästa kort att jobba på, med motivering.                      |
+| `/kanban börja <sökord>` | Flytta kortet till _In Progress_ och följ `/arbetsflode` från steg 1. |
+| `/kanban klar <sökord>`  | Flytta kortet till _Done_.                                            |
+| `/kanban nytt <titel>`   | Skapa en issue och lägg den i Todo. Saknas `[Område]` – föreslå ett.  |
+| `/kanban städa`          | Jämför _In Progress_ med koden och föreslå vad som kan flyttas.       |
 
 `<sökord>` är ett issuenummer (`12`, `#12`) eller matchas mot titeln (skiftlägesokänsligt). Matchar flera kort – fråga vilket.
 
@@ -32,7 +32,7 @@ ID:n, kommandon och regler står i `AGENTS.md` § Kanban. Läs den delen först.
 ## Föreslå nästa kort
 
 - Avsluta det som pågår först.
-- **Under .NET-migreringen** (`[.NET]` #48–#55): ta `[.NET]`-korten i nummerordning. Föreslå inte funktionskort som kräver ny backendkod (Flaskpost, Vänner, Säkerhet …) förrän migreringen är klar eller avbruten – annars byggs de två gånger. Rena frontendkort går bra. Efter #50 är det en beslutspunkt: fråga användaren om migreringen ska fortsätta.
+- **Avsluta .NET-migreringen först** (#53 och #55), så att nya funktioner inte byggs medan den gamla Hono-backenden ligger kvar. #56 behövs först inför produktion.
 - Säkerhetskort som andra funktioner bygger på (t.ex. åldersband och separation minderårig/vuxen) går före funktioner där användare kontaktar varandra (Flaskpost, Vänner, Gästbok, Gruppchatt).
 - Föredra kort som är små nog för en session. Är ett kort stort – föreslå att dela upp det i flera kort.
 

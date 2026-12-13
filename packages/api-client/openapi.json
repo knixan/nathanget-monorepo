@@ -1,0 +1,824 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Näthänget",
+    "version": "v1"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Nathanget.Api"],
+        "summary": "Kontrollerar att API:t och databasen svarar",
+        "operationId": "Health",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Skapar ett konto och skickar ett verifieringsmejl",
+        "operationId": "Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Bekräftar e-postadressen och loggar in första gången",
+        "operationId": "VerifyEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/resend-verification": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Skickar en ny verifieringslänk – samma svar oavsett om kontot finns",
+        "operationId": "ResendVerification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Loggar in webben (cookie) med e-post eller smeknamn",
+        "operationId": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/token": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Loggar in mobilen (token) med e-post eller smeknamn",
+        "operationId": "CreateToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/session": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Den inloggade användaren",
+        "operationId": "GetSession",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/token/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Byter ett refresh-token mot nya tokens",
+        "operationId": "RefreshToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Loggar ut webben (mobilen slänger sina tokens själv)",
+        "operationId": "Logout",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/me/profile": {
+      "get": {
+        "tags": ["Profil"],
+        "summary": "Den inloggades egen profil",
+        "operationId": "GetMyProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Profil"],
+        "summary": "Sparar den egna profilen",
+        "operationId": "UpdateMyProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{username}": {
+      "get": {
+        "tags": ["Profil"],
+        "summary": "En annan användares profil – ålder i stället för födelsedatum",
+        "operationId": "GetUserProfile",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccessTokenResponse": {
+        "required": ["accessToken", "expiresIn", "refreshToken"],
+        "type": "object",
+        "properties": {
+          "tokenType": {
+            "type": ["null", "string"]
+          },
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "required": ["error"],
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginRequest": {
+        "required": ["identifier", "password"],
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "password": {
+            "minLength": 1,
+            "type": "string"
+          }
+        }
+      },
+      "OwnProfileResponse": {
+        "required": [
+          "id",
+          "username",
+          "displayUsername",
+          "firstName",
+          "avatar",
+          "city",
+          "county",
+          "bio",
+          "favoriteMusic",
+          "favoriteMovies",
+          "favoriteBooks",
+          "favoriteGames",
+          "interests"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayUsername": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": ["null", "string"]
+          },
+          "avatar": {
+            "type": ["null", "string"]
+          },
+          "city": {
+            "type": ["null", "string"]
+          },
+          "county": {
+            "type": ["null", "string"]
+          },
+          "bio": {
+            "type": ["null", "string"]
+          },
+          "favoriteMusic": {
+            "type": ["null", "string"]
+          },
+          "favoriteMovies": {
+            "type": ["null", "string"]
+          },
+          "favoriteBooks": {
+            "type": ["null", "string"]
+          },
+          "favoriteGames": {
+            "type": ["null", "string"]
+          },
+          "interests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PublicProfileResponse": {
+        "required": [
+          "username",
+          "displayUsername",
+          "firstName",
+          "avatar",
+          "city",
+          "county",
+          "bio",
+          "favoriteMusic",
+          "favoriteMovies",
+          "favoriteBooks",
+          "favoriteGames",
+          "interests",
+          "age",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayUsername": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": ["null", "string"]
+          },
+          "avatar": {
+            "type": ["null", "string"]
+          },
+          "city": {
+            "type": ["null", "string"]
+          },
+          "county": {
+            "type": ["null", "string"]
+          },
+          "bio": {
+            "type": ["null", "string"]
+          },
+          "favoriteMusic": {
+            "type": ["null", "string"]
+          },
+          "favoriteMovies": {
+            "type": ["null", "string"]
+          },
+          "favoriteBooks": {
+            "type": ["null", "string"]
+          },
+          "favoriteGames": {
+            "type": ["null", "string"]
+          },
+          "interests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "age": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RefreshTokenRequest": {
+        "required": ["refreshToken"],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "required": [
+          "username",
+          "email",
+          "password",
+          "birthDate",
+          "sexAssignedAtBirth",
+          "acceptTerms"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "maxLength": 30,
+            "minLength": 2,
+            "pattern": "^[a-zA-Z0-9_.-]+$",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "x-min-age": 13
+          },
+          "sexAssignedAtBirth": {
+            "enum": ["tjej", "kille"],
+            "type": "string"
+          },
+          "acceptTerms": {
+            "type": "boolean"
+          },
+          "firstName": {
+            "maxLength": 50,
+            "type": ["null", "string"]
+          }
+        }
+      },
+      "ResendVerificationRequest": {
+        "required": ["email"],
+        "type": "object",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "SessionResponse": {
+        "required": ["id", "username", "displayUsername", "firstName"],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayUsername": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": ["null", "string"]
+          }
+        }
+      },
+      "UpdateProfileRequest": {
+        "required": [
+          "avatar",
+          "city",
+          "county",
+          "bio",
+          "favoriteMusic",
+          "favoriteMovies",
+          "favoriteBooks",
+          "favoriteGames",
+          "interests"
+        ],
+        "type": "object",
+        "properties": {
+          "avatar": {
+            "enum": ["", "profil1", "profil2", "profil3", "profil4", "profil6"],
+            "type": "string"
+          },
+          "city": {
+            "maxLength": 60,
+            "type": "string"
+          },
+          "county": {
+            "enum": [
+              "",
+              "Blekinge län",
+              "Dalarnas län",
+              "Gotlands län",
+              "Gävleborgs län",
+              "Hallands län",
+              "Jämtlands län",
+              "Jönköpings län",
+              "Kalmar län",
+              "Kronobergs län",
+              "Norrbottens län",
+              "Skåne län",
+              "Stockholms län",
+              "Södermanlands län",
+              "Uppsala län",
+              "Värmlands län",
+              "Västerbottens län",
+              "Västernorrlands län",
+              "Västmanlands län",
+              "Västra Götalands län",
+              "Örebro län",
+              "Östergötlands län"
+            ],
+            "type": "string"
+          },
+          "bio": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "favoriteMusic": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "favoriteMovies": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "favoriteBooks": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "favoriteGames": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "interests": {
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "maxLength": 30,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        }
+      },
+      "VerifyEmailRequest": {
+        "required": ["userId", "token"],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Nathanget.Api"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Profil"
+    }
+  ]
+}

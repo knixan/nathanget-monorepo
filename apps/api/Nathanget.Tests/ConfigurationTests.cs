@@ -1,21 +1,19 @@
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Options;
 
 namespace Nathanget.Tests;
 
 public class ConfigurationTests
 {
-    [Fact]
-    public void Startar_inte_utan_anslutningssträng()
+    [Theory]
+    [InlineData("ConnectionStrings:Default", "ConnectionStrings:Default saknas")]
+    [InlineData("Auth:WebUrl", "Auth:WebUrl saknas")]
+    [InlineData("Email:User", "Email:User saknas")]
+    public void Startar_inte_i_produktion_utan_inställningen(string setting, string expected)
     {
-        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-        {
-            b.UseEnvironment("Production");
-            b.UseSetting("ConnectionStrings:Default", "");
-        });
+        using var factory = new ApiFactory().WithWebHostBuilder(b => b.UseSetting(setting, ""));
 
         var ex = Assert.Throws<OptionsValidationException>(() => factory.CreateClient());
-        Assert.Contains("ConnectionStrings:Default saknas", ex.Message);
+        Assert.Contains(expected, ex.Message);
     }
 }

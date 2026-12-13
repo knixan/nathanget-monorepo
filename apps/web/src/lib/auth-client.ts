@@ -1,23 +1,74 @@
-import { createAuthClient } from "better-auth/react";
-import { inferAdditionalFields, usernameClient } from "better-auth/client/plugins";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
-export const authClient = createAuthClient({
-  // Vite proxar /api → backend (se vite.config.ts). Better Auth vill ha en absolut URL.
-  baseURL: `${window.location.origin}/api/auth`,
-  plugins: [
-    usernameClient(),
-    inferAdditionalFields({
-      user: {
-        firstName: { type: "string", required: false },
-        birthDate: { type: "date", required: true },
-        sexAssignedAtBirth: { type: "string", required: true },
-        termsAcceptedAt: { type: "date", required: true },
-      },
-    }),
-  ],
+import { request } from "@/lib/api";
+import { queryClient } from "@/lib/query-client";
+import {
+  ApiError,
+  toRegisterRequest,
+  type LoginInput,
+  type RegisterInput,
+  type SessionUser,
+} from "@nathanget/api-client";
+
+// Inloggningen ligger i en HttpOnly-cookie som JavaScript inte kan läsa. Vem som är inloggad
+// får vi därför fråga servern om – och det är alltid servern som avgör vad man får se.
+
+/** Den inloggade användaren, eller `null` för utloggad. */
+export const sessionQuery = queryOptions({
+  queryKey: ["session"],
+  queryFn: async (): Promise<SessionUser | null> => {
+    try {
+      return await request<SessionUser>("/auth/session");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return null;
+      throw error;
+    }
+  },
+  staleTime: 60_000,
+  retry: false,
 });
 
-export const { signIn, signOut, signUp, useSession } = authClient;
+export function useSession() {
+  return useQuery(sessionQuery);
+}
 
-/** Dit e-postverifieringslänken pekar tillbaka efter klick. */
-export const VERIFY_EMAIL_CALLBACK_URL = `${window.location.origin}/verify-email`;
+export async function signIn(input: LoginInput) {
+  const user = await request<SessionUser>("/auth/login", { method: "POST", body: input });
+  startSession(user);
+  return user;
+}
+
+export async function signOut() {
+  await request("/auth/logout", { method: "POST" });
+  startSession(null);
+}
+
+/** Skapar kontot. Ingen session förrän e-postadressen är bekräftad. */
+export async function signUp(input: RegisterInput) {
+  await request("/auth/register", { method: "POST", body: toRegisterRequest(input) });
+}
+
+/** Servern loggar in första gången länken används. Returnerar användaren om det skedde. */
+export async function verifyEmail(input: { userId: string; token: string }) {
+  await request("/auth/verify-email", { method: "POST", body: input });
+  removeUserData();
+  return queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
+}
+
+/** Samma svar oavsett om adressen har ett konto. Max ett mejl per minut och adress. */
+export async function resendVerification(email: string) {
+  await request("/auth/resend-verification", { method: "POST", body: { email } });
+}
+
+/**
+ * Tömmer allt annat i cachen, så att nästa användare på samma dator inte ser den förras data.
+ * Inte queryClient.clear(): då märker komponenter som redan visar useSession() ingenting.
+ */
+function removeUserData() {
+  queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== sessionQuery.queryKey[0] });
+}
+
+function startSession(user: SessionUser | null) {
+  removeUserData();
+  queryClient.setQueryData(sessionQuery.queryKey, user);
+}

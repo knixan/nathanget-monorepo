@@ -10,6 +10,12 @@ public static class RateLimiting
     /// </summary>
     public const string Api = "api";
 
+    /// <summary>
+    /// Policy för inloggning, registrering och mejl: 20 anrop/minut per IP. Inte lägre,
+    /// eftersom en hel skolklass kan dela samma IP.
+    /// </summary>
+    public const string Auth = "auth";
+
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services) =>
         services.AddRateLimiter(o =>
         {
@@ -20,12 +26,16 @@ public static class RateLimiting
 
             // OBS: bakom en proxy (t.ex. i produktion) måste ForwardedHeaders konfigureras,
             // annars delar alla användare proxyns IP.
-            o.AddPolicy(Api, ctx => RateLimitPartition.GetFixedWindowLimiter(
-                ctx.Connection.RemoteIpAddress?.ToString() ?? "okänd",
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = 120,
-                    Window = TimeSpan.FromMinutes(1),
-                }));
+            o.AddPolicy(Api, ctx => PerIp(ctx, permitsPerMinute: 120));
+            o.AddPolicy(Auth, ctx => PerIp(ctx, permitsPerMinute: 20));
         });
+
+    private static RateLimitPartition<string> PerIp(HttpContext ctx, int permitsPerMinute) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "okänd",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = permitsPerMinute,
+                Window = TimeSpan.FromMinutes(1),
+            });
 }

@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
-import { dedupeInterests, MAX_INTEREST_LENGTH, MAX_INTERESTS } from "@nathanget/shared-types";
+import { dedupeInterests, MAX_INTEREST_LENGTH, MAX_INTERESTS } from "@nathanget/api-client";
 
 interface InterestsInputProps {
   value: string[];

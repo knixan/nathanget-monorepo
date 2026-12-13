@@ -5,37 +5,41 @@ hanterat med [Turborepo](https://turbo.build/) och [pnpm workspaces](https://pnp
 
 ## Teknikstack
 
-| Del                                 | Teknik                                                                                         |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Web** (`apps/web`)                | Vite 8, React 19, TanStack Router + Query, Tailwind v4, shadcn/Radix UI, react-hook-form + zod |
-| **Mobile** (`apps/mobile`)          | Expo (React Native 0.86), expo-router, TanStack Query, react-hook-form + zod                   |
-| **Backend** (`apps/backend`)        | Hono, Better Auth, Prisma 7 (PostgreSQL/Neon), Nodemailer (Gmail SMTP)                         |
-| **Delat** (`packages/shared-types`) | Delade TypeScript-typer (`@nathanget/shared-types`)                                            |
-| **Verktyg**                         | pnpm 9, Turborepo, TypeScript, oxlint                                                          |
+| Del                               | Teknik                                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Web** (`apps/web`)              | Vite 8, React 19, TanStack Router + Query, Tailwind v4, shadcn/Radix UI, react-hook-form + zod |
+| **Mobile** (`apps/mobile`)        | Expo (React Native 0.86), expo-router, TanStack Query, react-hook-form + zod                   |
+| **Backend** (`apps/api`)          | ASP.NET Core 10, Identity, EF Core (PostgreSQL/Neon), MailKit (Gmail SMTP)                     |
+| **Delat** (`packages/api-client`) | Typer, zod-scheman och gränser genererade från C# (OpenAPI → Orval)                            |
+| **Verktyg**                       | pnpm 9, Turborepo, TypeScript, oxlint                                                          |
 
 ## Struktur
 
 ```
 apps/
-  backend/        Hono-API + Better Auth + Prisma
+  api/            ASP.NET Core-API + Identity + EF Core
+  backend/        Gamla Hono-API:t – används inte längre, tas bort i #55
   web/            Vite + React SPA
   mobile/         Expo-app
 packages/
-  shared-types/   Delade typer mellan apparna
+  api-client/     Typer och zod-scheman, genererade från C#
+  shared-types/   Används bara av gamla Hono-API:t, tas bort i #55
   design-tokens/  Färger, rundningar och typsnitt för webb och mobil
 ```
 
-Auth-flödet: både web och mobil pratar med backendens Better Auth på `/auth/*`.
-Web proxar `/api/*` → `http://localhost:3001` via Vite (se `apps/web/vite.config.ts`).
-Mobil pekar på `EXPO_PUBLIC_API_URL` (default `http://localhost:3001`).
+Auth-flödet: både web och mobil pratar med backendens `/auth/*`. Webben loggar in med en
+HttpOnly-cookie, mobilen med ett kort access-token och ett refresh-token i SecureStore.
+Web proxar `/api/*` → `http://localhost:3002` via Vite (se `apps/web/vite.config.ts`).
+Mobil pekar på `EXPO_PUBLIC_API_URL` (default `http://localhost:3002`).
 
 ## Förkrav
 
 - **Node** >= 22
 - **pnpm** 9.15.0 (`corepack enable` rekommenderas)
 - En **PostgreSQL**-databas (t.ex. [Neon](https://neon.tech/))
-- Ett **Gmail-konto med app-lösenord** för verifieringsmejl
-- **.NET 10 SDK** (senaste 10.0.x) för `apps/api` – se [Ny backend i .NET](#ny-backend-i-net-pågår)
+- Ett **Gmail-konto med app-lösenord** för riktiga verifieringsmejl (frivilligt lokalt)
+- **.NET 10 SDK** (senaste 10.0.x) och `dotnet tool install --global dotnet-ef`
+- **Docker** för databastesterna i `apps/api`
 
 ## Kom igång
 
@@ -43,23 +47,36 @@ Mobil pekar på `EXPO_PUBLIC_API_URL` (default `http://localhost:3001`).
 # 1. Installera alla workspace-beroenden
 pnpm install
 
-# 2. Sätt upp backend-miljövariabler
-cp apps/backend/.env.example apps/backend/.env
-#   fyll i DATABASE_URL, BETTER_AUTH_SECRET, GMAIL_USER, GMAIL_APP_PASSWORD ...
+# 2. Ange en egen utvecklingsdatabas (inte den Hono använde). Hemligheten sparas utanför
+#    repot med dotnet user-secrets, aldrig i appsettings.json.
+cd apps/api
+dotnet user-secrets set "ConnectionStrings:Default" "Host=...;Database=...;Username=...;Password=...;SSL Mode=Require" --project Nathanget.Api
 
-# 3. Generera Prisma-klient + kör migreringar mot din databas
-pnpm --filter @nathanget/backend prisma:generate
-pnpm --filter @nathanget/backend prisma:migrate
+# 3. Skapa tabellerna
+dotnet ef database update --project Nathanget.Api
 
-# 4. Starta allt i dev-läge (turbo kör alla appars dev-script parallellt)
+# 4. Starta allt i dev-läge (från repo-roten)
+cd ../..
 pnpm dev
 ```
+
+Utan mejlinställningar skrivs verifieringsmejlen ut i API:ts terminal – kopiera länken
+därifrån. Så skickar du riktiga mejl:
+
+```bash
+cd apps/api
+dotnet user-secrets set "Email:User" "adress@gmail.com" --project Nathanget.Api
+dotnet user-secrets set "Email:Password" "app-lösenordet" --project Nathanget.Api
+```
+
+> Så länge `apps/backend` finns kvar startar `pnpm dev` även den, och då behövs dess `.env`.
+> Starta annars bara det du behöver: `pnpm --filter @nathanget/api --filter @nathanget/web dev`.
 
 Standardportar i dev:
 
 | Tjänst        | URL                   |
 | ------------- | --------------------- |
-| Backend       | http://localhost:3001 |
+| API (.NET)    | http://localhost:3002 |
 | Web           | http://localhost:5173 |
 | Mobile (Expo) | http://localhost:8081 |
 
@@ -67,55 +84,50 @@ Standardportar i dev:
 
 ```bash
 pnpm --filter @nathanget/web dev
-pnpm --filter @nathanget/backend dev
+pnpm --filter @nathanget/api dev
 pnpm --filter @nathanget/mobile start      # Expo; tryck a / i / w för android / ios / web
 ```
 
-## Miljövariabler
+## Inställningar
 
-### `apps/backend/.env`
+### `apps/api`
 
-| Variabel             | Beskrivning                                              |
-| -------------------- | -------------------------------------------------------- |
-| `DATABASE_URL`       | PostgreSQL-connection string (Neon)                      |
-| `PORT`               | Backend-port (default `3001`)                            |
-| `BETTER_AUTH_SECRET` | Hemlig nyckel för Better Auth (minst 32 tecken)          |
-| `BETTER_AUTH_URL`    | Backendens publika URL (default `http://localhost:3001`) |
-| `CORS_ORIGINS`       | Tillåtna origins (CORS + Better Auth), kommaseparerade   |
-| `NODE_ENV`           | `development` / `production`                             |
-| `GMAIL_USER`         | Gmail-adress som skickar verifieringsmejl                |
-| `GMAIL_APP_PASSWORD` | Gmail app-lösenord (inte kontolösenordet)                |
+Lokalt: `dotnet user-secrets`. Produktion: miljövariabler med `__` i stället för `:`
+(t.ex. `ConnectionStrings__Default`). Saknas något obligatoriskt startar API:t inte.
 
-### `apps/mobile`
-
-| Variabel              | Beskrivning                                        |
-| --------------------- | -------------------------------------------------- |
-| `EXPO_PUBLIC_API_URL` | URL till backend (default `http://localhost:3001`) |
-
-## Ny backend i .NET (pågår)
-
-Backenden migreras till ASP.NET Core 10 i `apps/api` (kanban `[.NET]` #48–#55). Tills
-migreringen är klar körs båda: Hono på **3001** (den webben och mobilen använder) och
-.NET på **3002**.
-
-```bash
-# En gång: anslutning till en egen utvecklingsdatabas (inte den Hono använder).
-# Hemligheten sparas utanför repot (dotnet user-secrets), aldrig i appsettings.json.
-dotnet user-secrets set "ConnectionStrings:Default" "Host=...;Database=...;Username=...;Password=...;SSL Mode=Require" --project apps/api/Nathanget.Api
-
-pnpm --filter @nathanget/api dev     # dotnet watch på http://localhost:3002
-pnpm --filter @nathanget/api test    # xUnit
-```
+| Inställning                 | Beskrivning                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `ConnectionStrings:Default` | PostgreSQL i Npgsql-format. Obligatorisk.                                               |
+| `Auth:WebUrl`               | Webbens adress i verifieringslänken. Obligatorisk i produktion, lokalt `localhost:5173` |
+| `Email:User`                | Gmail-adress som skickar mejlen. Obligatorisk i produktion                              |
+| `Email:Password`            | Gmail app-lösenord (inte kontolösenordet). Obligatorisk i produktion                    |
+| `Email:Host`, `Email:Port`  | SMTP-server, default `smtp.gmail.com` och `587` (STARTTLS)                              |
+| `Cors:Origins`              | Tillåtna origins, default webben (5173) och Expo (8081)                                 |
 
 I Development finns API-dokumentationen på http://localhost:3002/scalar och
 OpenAPI-dokumentet på http://localhost:3002/openapi/v1.json.
 
-| Inställning                 | Beskrivning                                                          |
-| --------------------------- | -------------------------------------------------------------------- |
-| `ConnectionStrings:Default` | PostgreSQL (Npgsql-format). Produktion: `ConnectionStrings__Default` |
-| `Cors:Origins`              | Tillåtna origins, default webben (5173) och Expo (8081)              |
+### `apps/mobile`
 
-Saknas `ConnectionStrings:Default` startar API:t inte (och då inte heller `pnpm dev`).
+| Variabel              | Beskrivning                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `EXPO_PUBLIC_API_URL` | URL till backend (default `http://localhost:3002`). På en telefon: datorns IP. Blir publik |
+
+## API-kontraktet: C# → web och mobil
+
+Gränser och regler skrivs en gång, i `apps/api/Nathanget.Api/Rules/`. Klienterna får dem
+genererade:
+
+```
+C#-typer och Rules/  →  packages/api-client/openapi.json  →  src/generated (zod, via Orval)
+```
+
+```bash
+pnpm generate:api    # efter varje ändring av endpoints, DTO:er eller gränser
+```
+
+Checka in resultatet. Testerna i `apps/api` och `packages/api-client` misslyckas om den
+genererade koden är inaktuell.
 
 ## Design: färger, rundningar och typsnitt
 
@@ -139,18 +151,20 @@ Alla kör via Turborepo över hela workspacet:
 | `pnpm build`     | Bygger alla paket             |
 | `pnpm lint`      | Lintar alla paket             |
 | `pnpm typecheck` | Typkollar alla paket          |
-| `pnpm test`      | Kör tester (vitest)           |
+| `pnpm test`      | Kör tester (vitest, xUnit)    |
 
 ## Tester
 
-Vitest körs i `packages/shared-types` (zod-scheman, åldersberäkning) och `apps/backend`
-(regler för registrering och publik profil i `src/lib/user-rules.ts`, rate limiting).
-I `packages/design-tokens` kontrollerar ett test att `theme.css` stämmer med värdena i `src/index.ts`.
-Regler som ska testas läggs som rena funktioner utan databas – se `AGENTS.md`.
+- **`apps/api`** (xUnit v3): enhetstester för reglerna i `Rules/`, integrationstester för
+  registrering, inloggning och profiler mot en riktig PostgreSQL som startas i Docker.
+  Utan Docker misslyckas bara de testerna.
+- **`packages/api-client`** (Vitest): formulärscheman, feltexter, tokenhantering och att den
+  genererade koden är aktuell.
+- **`packages/design-tokens`**: att `theme.css` stämmer med värdena i `src/index.ts`.
 
 ```bash
-pnpm test                                        # alla
-pnpm --filter @nathanget/backend exec vitest     # backend i watch-läge
+pnpm test                                # alla
+pnpm --filter @nathanget/api test        # bara C#
 ```
 
 ## AI-agenter
@@ -160,8 +174,11 @@ säkerhetsregler för minderåriga, dokumentationslänkar (`llms.txt` per biblio
 version), vad "klart" betyder, git, databas och kanban. `CLAUDE.md` pekar på samma fil.
 
 - `.claude/hooks/` – stoppar `git commit`/`git push` från agenter (användaren committar
-  själv) och formaterar med Prettier + lintar (oxlint i web, eslint i mobile) varje fil
+  själv) och formaterar med Prettier + lintar (oxlint i web, eslint i mobile, `dotnet format` i api) varje fil
   agenten ändrar.
+- `/arbetsflode` – sex steg från kort till klart: plan, samsyn (`/grill-me`), bygg, prova i
+  webbläsaren (`/granska-i-appen`), granska mot planen (`/granska-mot-planen`, startas bara av
+  användaren) och kritisk granskning (`/granska-kritiskt`).
 - `/kanban` – visar tavlan, föreslår nästa kort och flyttar/skapar kort.
 - Lärande: efter större uppgifter avslutar agenten med ett kort "Lär dig"-block med frågor.
   Loggen (`.claude/larande/`) och `/quiz` är privata och ligger i `.gitignore`.
@@ -180,42 +197,31 @@ kort är en issue i det här repot med område i titeln, t.ex. `[Säkerhet] Rapp
 
 Skriv `Del av #23` i commit-meddelandet om kortet inte är helt klart.
 
-## Databas (Prisma)
+## Databas (EF Core)
 
-Schemat ligger i `apps/backend/prisma/schema.prisma` och innehåller Better Auth-modellerna
-(`user`, `session`, `account`, `verification`) med extrafält på användaren
-(`username` + `displayUsername`, `firstName`, `birthDate`, `sexAssignedAtBirth`,
-`termsAcceptedAt`, `bio`, `interests`).
-
-Auth: inloggning sker med **e-post eller smeknamn** (`username`-pluginet). Förnamn är
-frivilligt, efternamn samlas inte in.
-
-Profil: `bio` ("om mig") och `interests` (lista) redigeras på `/profil` via de
-session-skyddade endpointerna `GET/PATCH /me/profile` i backend.
+Modellen ligger i `apps/api/Nathanget.Api/Data/` (`AppUser.cs`, `AppDbContext.cs`) och
+bygger på ASP.NET Core Identitys tabeller med extra fält på användaren.
 
 ```bash
-pnpm --filter @nathanget/backend prisma:generate   # generera klient
-pnpm --filter @nathanget/backend prisma:migrate    # skapa/köra migrering
-pnpm --filter @nathanget/backend prisma:studio     # öppna Prisma Studio
+cd apps/api
+dotnet ef migrations add <Namn> --project Nathanget.Api -o Data/Migrations   # ny migrering
+dotnet ef database update --project Nathanget.Api                            # kör den
 ```
 
-Prisma 7: anslutningen (`DATABASE_URL`) läses av `apps/backend/prisma.config.ts` via dotenv, och
-klienten genereras som TypeScript till `apps/backend/src/generated/prisma` (ligger i `.gitignore`).
-Backend ansluter med driver adaptern `@prisma/adapter-pg` (se `src/lib/prisma.ts`).
-
-> Efter en ren `pnpm install` måste `prisma:generate` köras innan backend typkollar/bygger.
+Inloggning sker med **e-post eller smeknamn** och kräver bekräftad e-post. Förnamn är
+frivilligt, efternamn samlas inte in.
 
 ## CI
 
 `.github/workflows/ci.yml` körs vid push och PR mot `main`. Den installerar beroenden,
-kollar formatering (`prettier --check`), genererar Prisma-klienten och kör `lint`,
+kollar formatering (`prettier --check`), genererar Prisma-klienten (tas bort i #55) och kör `lint`,
 `typecheck`, `test` och `build` – men bara på de paket som påverkats av ändringen
 (`turbo run ... --filter="...[ref]"`).
 
-Ett separat `security`-jobb kör `prisma validate`, `pnpm audit --prod` (high+) och
-gitleaks (hemlighetsskanning). `.github/workflows/codeql.yml` kör CodeQL vid push, PR
-och varje måndag, och `.github/dependabot.yml` föreslår veckovisa uppdateringar av
-npm-beroenden och GitHub Actions. Pågående CI-körningar för samma ref avbryts när en
+Ett separat `security`-jobb kör `prisma validate`, `pnpm audit --prod` (high+), kontroll av
+NuGet-paketen och gitleaks (hemlighetsskanning). `.github/workflows/codeql.yml` kör CodeQL
+för TypeScript och C# vid push, PR och varje måndag, och `.github/dependabot.yml` föreslår veckovisa uppdateringar av
+npm- och NuGet-beroenden och GitHub Actions. Pågående CI-körningar för samma ref avbryts när en
 ny push kommer.
 
 Rekommenderat i GitHub: skydda `main` (Settings → Branches) med obligatoriska checks
@@ -243,9 +249,16 @@ pnpm format && pnpm turbo run lint typecheck test build
 
 ## Backend-säkerhet
 
-- Säkerhetsheaders (`hono/secure-headers`), max 100 KB request-body och en global
-  felhanterare som inte läcker interna fel.
-- Rate limiting (120 anrop/min per IP) på `/me/*` och `/users/*`; `/auth/*` skyddas av
-  Better Auth. Begränsningen ligger i minnet och räcker för en serverinstans – kör
-  backend bakom en proxy du litar på (IP läses från `x-forwarded-for`).
-- Servern validerar ålder, villkorsgodkännande och `sexAssignedAtBirth` vid registrering.
+- **Validering på servern** av ålder, villkor och alla fält (`Rules/`). Födelsedatum, kön vid
+  födseln och e-post lämnas aldrig ut till andra användare.
+- **Lösenord** hashas med PBKDF2 (210 000 varv). Tio felaktiga försök låser kontot i fem minuter.
+- **Konton avslöjas inte:** registrering, ny länk och inloggning svarar likadant oavsett om
+  e-postadressen har ett konto.
+- **Cookien** är HttpOnly, Secure och SameSite=Strict (skydd mot XSS-stöld och CSRF).
+- **Rate limiting** per IP: 20 anrop/min på inloggning, registrering och mejl, 120 på övrigt.
+  Den ligger i minnet och räcker för en serverinstans.
+- Säkerhetsheaders, max 100 KB request-body och en felhanterare som inte läcker interna fel.
+
+**Innan produktion** (se kanban): bakom en proxy måste `ForwardedHeaders` konfigureras, annars
+delar alla användare samma IP i rate limiting. Data Protection-nycklarna måste sparas utanför
+containern, annars loggas alla ut vid varje omstart.

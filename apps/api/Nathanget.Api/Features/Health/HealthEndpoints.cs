@@ -11,9 +11,8 @@ public static class HealthEndpoints
         app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
                 await db.Database.CanConnectAsync(ct)
                     ? Results.Ok(new { status = "ok" })
-                    : Results.Json(
-                        new ErrorResponse("Databasen svarar inte"),
-                        statusCode: StatusCodes.Status503ServiceUnavailable))
+                    : ErrorResponse.Result(StatusCodes.Status503ServiceUnavailable, "Databasen svarar inte"))
+            .AllowAnonymous()
             .WithName("Health")
             .WithSummary("Kontrollerar att API:t och databasen svarar");
 

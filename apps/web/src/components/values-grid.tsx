@@ -1,6 +1,6 @@
 import { Flame, RefreshCw, ShieldCheck, type LucideIcon } from "lucide-react";
 
-import { MIN_AGE } from "@nathanget/shared-types";
+import { MIN_AGE } from "@nathanget/api-client";
 
 interface Value {
   icon?: LucideIcon;

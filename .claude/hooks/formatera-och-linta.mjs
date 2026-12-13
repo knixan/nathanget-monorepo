@@ -3,6 +3,8 @@
 //   - apps/web     → oxlint (.oxlintrc.json)
 //   - apps/mobile  → ESLint (eslint.config.js, expo)
 //   - övriga       → ingen linter (typkontrollen i CI fångar resten)
+// C#-filer i apps/api får indrag och blanksteg rättade med dotnet format (ca 1 s). Den fulla
+// kontrollen laddar hela lösningen (6 s) och körs därför bara i `pnpm lint` och CI.
 // Lintfel skickas tillbaka till agenten (exit 2 + stderr) medan ändringen
 // fortfarande är färsk.
 //
@@ -39,6 +41,23 @@ function bin(fran, paket, ...delar) {
   } catch {
     return null;
   }
+}
+
+// 0. C# – Prettier kan inte språket.
+if (abs.endsWith(".cs")) {
+  const api = path.join(repo, "apps", "api");
+  const fran = path.relative(api, abs);
+  if (!fran.startsWith("..") && !/(^|[\\/])(bin|obj|Migrations)[\\/]/.test(fran)) {
+    try {
+      execFileSync("dotnet", ["format", "whitespace", ".", "--folder", "--include", fran], {
+        cwd: api,
+        stdio: "ignore",
+      });
+    } catch {
+      // Syntaxfel eller saknad SDK – bygget säger mer.
+    }
+  }
+  process.exit(0);
 }
 
 // 1. Prettier – prettier.config.mjs och .prettierignore i roten gäller.

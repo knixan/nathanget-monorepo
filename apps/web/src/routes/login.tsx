@@ -8,8 +8,8 @@ import { AuthLayout } from "@/components/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { authClient, signIn, VERIFY_EMAIL_CALLBACK_URL } from "@/lib/auth-client";
-import { loginSchema, type LoginInput } from "@nathanget/shared-types";
+import { resendVerification, signIn } from "@/lib/auth-client";
+import { ApiError, errorMessage, loginSchema, type LoginInput } from "@nathanget/api-client";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({ redirect: z.string().optional() }),
@@ -36,17 +36,13 @@ function LoginPage() {
     const identifier = values.identifier;
     const isEmail = identifier.includes("@");
 
-    const { error } = isEmail
-      ? await signIn.email({ email: identifier, password: values.password })
-      : await signIn.username({ username: identifier, password: values.password });
-
-    if (error) {
-      if (error.status === 403) {
+    try {
+      await signIn(values);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403) {
         setUnverified({ email: isEmail ? identifier : null });
-      } else if (error.status === 401) {
-        setServerError("Fel uppgifter. Kontrollera e-post/smeknamn och lösenord.");
       } else {
-        setServerError(error.message ?? "Något gick fel. Försök igen.");
+        setServerError(errorMessage(error));
       }
       return;
     }
@@ -54,13 +50,14 @@ function LoginPage() {
     await navigate({ to: redirectTo ?? "/" });
   });
 
-  async function resendVerification() {
+  async function resend() {
     if (!unverified?.email) return;
-    await authClient.sendVerificationEmail({
-      email: unverified.email,
-      callbackURL: VERIFY_EMAIL_CALLBACK_URL,
-    });
-    setResent(true);
+    try {
+      await resendVerification(unverified.email);
+      setResent(true);
+    } catch (error) {
+      setServerError(errorMessage(error));
+    }
   }
 
   return (
@@ -113,7 +110,7 @@ function LoginPage() {
               resent ? (
                 <p className="text-cyan">Ny länk skickad.</p>
               ) : (
-                <Button type="button" variant="outline" size="sm" onClick={resendVerification}>
+                <Button type="button" variant="outline" size="sm" onClick={resend}>
                   Skicka ny länk
                 </Button>
               )

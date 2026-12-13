@@ -7,10 +7,9 @@ description: "Kontext för C#/.NET-backenden i Näthänget (apps/api, ASP.NET Co
 
 ## Läge (uppdatera när det ändras)
 
-- **Migrering pågår.** `apps/backend` (Hono, Better Auth, Prisma) är fortfarande den som körs. `apps/api` (ASP.NET Core) byggs på branchen `dotnet-backend`.
-- Kanban: område `[.NET]`, kort **#48–#55** i ordning. #48–#50 är ett avgränsat försök, och efter #50 beslutar användaren om migreringen ska fortsätta.
-- **Bygg inte nya funktioner i Hono-backenden** (Flaskpost, Vänner, Säkerhet …) medan migreringen pågår. De skulle behöva skrivas två gånger. Fråga användaren om ett sådant kort dyker upp.
-- `AGENTS.md` beskriver fortfarande Hono-stacken. Domänreglerna där gäller oförändrat, och här nedan står hur de ser ut i C#. AGENTS.md skrivs om i #54.
+- **Klienterna kör mot `apps/api`** (ASP.NET Core) sedan #52/#53. `apps/backend` (Hono) och `packages/shared-types` ligger kvar tills #55, men används inte. Ändra inget där.
+- Kanban: område `[.NET]`, kort **#48–#56**. Kvar: manuellt test på telefon (#53), #55 (ta bort Hono, merga till `main`, port 3001) och #56 (inför produktion).
+- Branchen är `dotnet-backend` tills den mergas.
 
 ## Versioner
 
@@ -61,7 +60,8 @@ apps/api/
                           SecurityHeaders, RateLimiting, CorsSettings
     Rules/                rena regler (ålder, gränser) – inga beroenden på DbContext/HttpContext
   Nathanget.Tests/        xUnit v3: enhetstester för Rules/, integrationstester för endpoints
-packages/api-client/      genereras från OpenAPI (#51) – redigera aldrig för hand
+  scripts/                update-openapi.mjs (körs av pnpm generate:api)
+packages/api-client/      openapi.json + src/generated genereras (`pnpm generate:api`) – redigera aldrig för hand
 ```
 
 Börja enkelt. Inför fler lager först när något faktiskt växer.
@@ -72,15 +72,25 @@ Börja enkelt. Inför fler lager först när något faktiskt växer.
 - **Port 3002** under migreringen, eftersom Hono har 3001 och `pnpm dev` startar båda. Byts till 3001 i #55. Scalar finns på `http://localhost:3002/scalar` och OpenAPI på `/openapi/v1.json`, bara i Development.
 - **Felsvar** är alltid `ErrorResponse` (`{ "error": "…" }`). Oväntade fel tas om hand av `GenericExceptionHandler`.
 - **Inställningar** ligger i options-klasser med DataAnnotations och `ValidateOnStart`, till exempel `ConnectionStringSettings` och `CorsSettings`.
-- **Tester:** `ApiFactory` (`WebApplicationFactory<Program>`) kör i Production-läge mot en databas som inte går att nå. Tester som behöver en riktig databas använder Testcontainers (Docker finns lokalt, och på `ubuntu-latest` i CI) och läggs till i #49.
-- **Fortfarande öppet** (beslutas i #49): inbyggd validering i Minimal API (.NET 10) eller FluentValidation. Kravet är 400 med _första_ felet som `{ "error": "…" }`.
+- **Tester:** `ApiFactory` (`WebApplicationFactory<Program>`) kör i Production-läge mot en databas som inte går att nå. Tester som behöver en riktig databas använder `DatabaseApiFactory` (Testcontainers, kräver Docker) via `[Collection(DatabaseCollection.Name)]`. Containern delas, så varje test skapar egna användare med `TestUser.New()` och en egen `CreateBrowser()` (egna cookies och egen IP för rate limiting).
+
+### Beslut (fattade i #49–#53)
+
+- **Validering är rena funktioner i `Rules/`** (`RegistrationRules.TryValidate`), varken inbyggd validering eller FluentValidation. Skäl: input ska trimmas _innan_ den kontrolleras, bara första felet ska ut, och reglerna går att testa utan webbserver.
+- **Obligatoriska fält** i en DTO är icke-nullable. `RespectRequiredConstructorParameters` och `RespectNullableAnnotations` gör att saknade fält ger 400 `"Ogiltig förfrågan"`, och att OpenAPI-dokumentet stämmer.
+- **Gränser i OpenAPI** läggs in av `Http/OpenApiContract.cs` från konstanterna i `Rules/`. Lägg till nya gränser där, annars når de inte klienterna.
+- **Egna auth-endpoints**, inte `MapIdentityApi` (tar bara e-post och lösenord) och inte `PasswordSignInAsync` (svarar "ej verifierad" innan lösenordet kontrollerats).
+- **Cookie för webben, token för mobilen**, samma endpoints. Schemat `CookieOrToken` väljer på `Authorization`-headern. `/auth/login` ger cookie, `/auth/token` ger tokens. Access-token 15 min, refresh-token 14 dagar, utan lista på servern: de återkallas genom att byta `SecurityStamp`.
+- **Verifieringslänken går till webben**, som gör en `POST`. Inga `GET`-anrop ändrar något, vilket också krävs för att `SameSite` ska räcka mot CSRF.
+- **Mejl skickas via `EmailQueue`** i bakgrunden, så att svarstiden inte avslöjar om ett konto finns. Utan `Email:User` i Development skrivs mejlet i terminalen.
+- **Tomma felsvar** (401, 404 …) får sin text av `UseErrorResponses`.
 
 ## Domänreglerna i C#
 
 Samma regler som i `AGENTS.md` § Domänregler, översatta:
 
-- **Servern har sista ordet.** Varje skrivning valideras på servern. Ogiltig input ger 400 med första felmeddelandet som `{ "error": "…" }` (samma form som Hono, så att klienterna fungerar oförändrade).
-- **Användar-id kommer från inloggningen**, alltså `ClaimsPrincipal` (`UserManager.GetUserId(user)` eller `ClaimTypes.NameIdentifier`). Det tas aldrig från body, query eller route.
+- **Servern har sista ordet.** Varje skrivning valideras på servern. Ogiltig input ger 400 med första felmeddelandet som `{ "error": "…" }`.
+- **Användar-id kommer från inloggningen**, alltså `principal.GetUserId()` (`Features/Auth/CurrentUser.cs`). Det tas aldrig från body, query eller route.
 - **Lämna aldrig ut mer än nödvändigt.** Projicera med `.Select(u => new XxxDto(...))` och returnera **aldrig** en entitet eller `IdentityUser`, eftersom den innehåller `PasswordHash`, `SecurityStamp` och `Email`. Andra användare får aldrig se e-post, exakt födelsedatum (bara ålder) eller kön vid födseln. Skriv ett integrationstest som visar att fälten inte finns i svaret.
 - **Åldersgränsen** (`MinAge` = 13) och övriga gränser finns på **ett** ställe i C#, och klienterna får dem via genererad kod. Åldern räknas på kalenderdatum med `DateOnly`, och "idag" kommer från `TimeProvider` så att det går att testa. Ändra den aldrig utan att användaren ber om det.
 - **Rena regler** i `Rules/` får inte bero på `DbContext`, `HttpContext`, konfiguration eller nätverk. Då kan de testas med vanliga enhetstester.
@@ -91,7 +101,7 @@ Samma regler som i `AGENTS.md` § Domänregler, översatta:
 
 ## Databas
 
-- `dotnet ef migrations add <Namn>` skapar en migrering, och `dotnet ef database update` kör den. Kräver `dotnet tool install --global dotnet-ef`.
+- `dotnet ef migrations add <Namn> --project Nathanget.Api -o Data/Migrations` skapar en migrering, och `dotnet ef database update` kör den. Kräver `dotnet tool install --global dotnet-ef`.
 - Säg till innan en migrering raderar eller ändrar data. `dotnet ef database drop` och liknande kräver uttryckligt godkännande i ett nytt meddelande, precis som `prisma migrate reset`.
 - Inga befintliga användare migreras från Better Auth (utvecklingsfas). Identity-tabellerna skapas i den nya utvecklingsdatabasen.
 
@@ -116,11 +126,12 @@ Fallgropar som redan är lösta. Ändra dem inte utan anledning:
 
 Lokalt finns .NET SDK 10.0.201. Senaste SDK i 10-serien är nyare (10.0.4xx) och bör installeras för säkerhetsfixar.
 
-Hooken `formatera-och-linta.mjs` hanterar ännu inte `.cs` (Prettier hoppar över dem). Kör `dotnet format` innan du säger att något är klart, tills #54 är gjort.
+Hooken `formatera-och-linta.mjs` rättar indrag och blanksteg i `.cs`-filer. Den fulla kontrollen tar för lång tid per fil – kör `dotnet format` innan du säger att något är klart.
 
 ## Klart betyder (för C#-ändringar)
 
 1. `dotnet format --verify-no-changes`, `dotnet build` (utan varningar som rör null) och `dotnet test` går igenom. Om du ändrat klienterna gäller även JS-kontrollerna i `AGENTS.md`.
 2. Nya regler har tester: enhetstester för `Rules/`, integrationstester för behörighet och för vad som lämnas ut.
-3. Kanban är uppdaterad och commit-meddelandet nämner kortet (`Del av #48` / `Closes #48`).
-4. Lärande-blocket roterar även mellan C#, ASP.NET Core, EF Core, Identity och xUnit.
+3. Har kontraktet ändrats är `pnpm generate:api` körd och resultatet med i ändringen.
+4. Kanban är uppdaterad och commit-meddelandet nämner kortet (`Del av #48` / `Closes #48`).
+5. Lärande-blocket roterar även mellan C#, ASP.NET Core, EF Core, Identity och xUnit.

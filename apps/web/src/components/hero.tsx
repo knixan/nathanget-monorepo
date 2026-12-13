@@ -5,7 +5,7 @@ import heroMobileUrl from "@/assets/hero-mobile.webp";
 import heroUrl from "@/assets/hero.webp";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { MIN_AGE } from "@nathanget/shared-types";
+import { MIN_AGE } from "@nathanget/api-client";
 
 const INTRO =
   "Näthänget - mötesplatsen för dig som vill träffa nya människor, snacka, dela intressen och ha kul online. Var dig själv  - utan filter.";
