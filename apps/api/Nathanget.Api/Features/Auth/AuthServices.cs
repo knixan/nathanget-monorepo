@@ -38,13 +38,10 @@ public static class AuthServices
                 o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddSignInManager()
-            .AddDefaultTokenProviders();
+            .AddSignInManager();
 
         // Högre än Identitys standard (100 000) för PBKDF2-HMAC-SHA512, enligt OWASP.
         services.Configure<PasswordHasherOptions>(o => o.IterationCount = 210_000);
-        // Verifieringslänken loggar in användaren, så den gäller bara en timme.
-        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
         // Hur snabbt en borttagen användare eller ett lösenordsbyte slår ut gamla cookies.
         services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
 
@@ -92,7 +89,12 @@ public static class AuthServices
         services.AddAuthorization();
 
         services.AddSingleton<DummyPassword>();
-        services.AddScoped<VerificationEmail>();
+        services.AddSingleton<VerificationLink>();
+        services.AddSingleton<AccountEmailQueue>();
+        services.AddScoped<AccountEmails>();
+        services.AddHostedService<AccountEmailWorker>();
+        services.AddScoped<PendingRegistrationCleanup>();
+        services.AddHostedService<PendingRegistrationCleanupWorker>();
         return services;
     }
 

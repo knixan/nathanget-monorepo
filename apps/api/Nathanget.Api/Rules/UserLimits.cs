@@ -29,5 +29,17 @@ public static class UserLimits
     public const int MinPasswordLength = 8;
     public const int MaxPasswordLength = 128;
 
+    /// <summary>
+    /// Så länge gäller bekräftelselänken. Sedan raderas registreringen. Når klienterna via
+    /// OpenApiContract (visas i integritetspolicyn).
+    /// </summary>
+    public const int PendingRegistrationDays = 7;
+
+    /// <summary>
+    /// Minsta tid mellan två bekräftelsemejl till samma adress. Når klienterna via
+    /// OpenApiContract (visas när man ber om en ny länk).
+    /// </summary>
+    public const int VerificationEmailCooldownMinutes = 1;
+
     public static readonly IReadOnlyList<string> SexAssignedAtBirthValues = ["tjej", "kille"];
 }

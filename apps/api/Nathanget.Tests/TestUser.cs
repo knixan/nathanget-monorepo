@@ -31,13 +31,14 @@ public sealed partial record TestUser(string Username, string Email, string Pass
         Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
     }
 
+    /// <summary>Länken från mejlet, tillsammans med användarens eget lösenord.</summary>
     public async Task<VerifyEmailRequest> GetVerificationAsync(DatabaseApiFactory factory, int number = 1)
     {
         var mail = await factory.Emails.WaitForAsync(Email, number);
         var url = new Uri(UrlPattern().Match(mail.Text).Value);
         Assert.Equal("https://nathanget.test/verify-email", url.GetLeftPart(UriPartial.Path));
         var query = QueryHelpers.ParseQuery(url.Query);
-        return new VerifyEmailRequest(query["userId"].ToString(), query["token"].ToString());
+        return new VerifyEmailRequest(query["token"].ToString(), Password);
     }
 
     /// <summary>Registrerar och verifierar. <paramref name="client"/> är inloggad efteråt.</summary>

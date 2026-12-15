@@ -17,7 +17,9 @@ namespace Nathanget.Api.Features.Auth;
 public static class AuthEndpoints
 {
     private const string UsernameTaken = "Smeknamnet är upptaget. Välj ett annat.";
-    private const string InvalidLink = "Länken är ogiltig eller har gått ut. Begär en ny.";
+    private const string WrongRegistrationPassword =
+        "Fel lösenord. Skriv det du valde när du registrerade dig senast.";
+    private const string InvalidLink = "Länken är ogiltig eller har gått ut.";
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -29,14 +31,18 @@ public static class AuthEndpoints
 
         open.MapPost("/register", Register)
             .WithName("Register")
-            .WithSummary("Skapar ett konto och skickar ett verifieringsmejl")
+            .WithSummary("Sparar en registrering och skickar ett mejl – samma svar oavsett om adressen har ett konto")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
         open.MapPost("/verify-email", VerifyEmail)
             .WithName("VerifyEmail")
-            .WithSummary("Bekräftar e-postadressen och loggar in första gången")
+            .WithSummary("Bekräftar e-postadressen med länken och lösenordet, skapar kontot och loggar in")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesErrors(StatusCodes.Status400BadRequest);
+            .ProducesErrors(
+                StatusCodes.Status400BadRequest,
+                StatusCodes.Status401Unauthorized,
+                StatusCodes.Status404NotFound,
+                StatusCodes.Status409Conflict);
         open.MapPost("/resend-verification", ResendVerification)
             .WithName("ResendVerification")
             .WithSummary("Skickar en ny verifieringslänk – samma svar oavsett om kontot finns")
@@ -46,19 +52,13 @@ public static class AuthEndpoints
             .WithName("Login")
             .WithSummary("Loggar in webben (cookie) med e-post eller smeknamn")
             .Produces<SessionResponse>()
-            .ProducesErrors(
-                StatusCodes.Status400BadRequest,
-                StatusCodes.Status401Unauthorized,
-                StatusCodes.Status403Forbidden);
+            .ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized);
 
         open.MapPost("/token", CreateToken)
             .WithName("CreateToken")
             .WithSummary("Loggar in mobilen (token) med e-post eller smeknamn")
             .Produces<AccessTokenResponse>()
-            .ProducesErrors(
-                StatusCodes.Status400BadRequest,
-                StatusCodes.Status401Unauthorized,
-                StatusCodes.Status403Forbidden);
+            .ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized);
 
         var session = app.MapGroup("/auth")
             .WithTags("Auth")
@@ -87,10 +87,11 @@ public static class AuthEndpoints
 
     private static async Task<IResult> Register(
         RegisterRequest request,
+        AppDbContext db,
         UserManager<AppUser> users,
-        DummyPassword dummyPassword,
-        VerificationEmail verificationEmail,
-        TimeProvider time)
+        AccountEmailQueue emails,
+        TimeProvider time,
+        CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var input = new RegistrationInput(
@@ -108,30 +109,68 @@ public static class AuthEndpoints
             return ErrorResponse.Result(StatusCodes.Status400BadRequest, error);
         }
 
-        var user = new AppUser
+        // Bara konton räknas, inte andra som väntar på att bekräftas. Annars blev smeknamnet
+        // upptaget bara när adressen är ny, och två registreringar i rad avslöjade kontot.
+        var normalizedUsername = users.NormalizeName(valid.Username);
+        if (await db.Users.AnyAsync(u => u.NormalizedUserName == normalizedUsername, ct))
         {
-            UserName = valid.Username,
+            return ErrorResponse.Result(StatusCodes.Status409Conflict, UsernameTaken);
+        }
+
+        var pending = new PendingRegistration
+        {
+            Id = Guid.NewGuid(),
             Email = valid.Email,
+            Username = valid.Username,
             FirstName = valid.FirstName,
             BirthDate = valid.BirthDate,
             SexAssignedAtBirth = valid.SexAssignedAtBirth,
-            TermsAcceptedAt = now,
+            PasswordHash = "",
             CreatedAt = now,
         };
+        pending.PasswordHash = users.PasswordHasher.HashPassword(ToUser(pending, now), valid.Password);
 
-        switch (await CreateAsync(users, user, valid.Password))
-        {
-            case CreateResult.UsernameTaken:
-                return ErrorResponse.Result(StatusCodes.Status409Conflict, UsernameTaken);
-            case CreateResult.EmailTaken:
-                // Samma svar (och arbete) som för ett nytt konto: avslöja inte att adressen finns.
-                dummyPassword.Verify(users.PasswordHasher, valid.Password);
-                return Results.NoContent();
-            default:
-                await verificationEmail.SendAsync(user);
-                return Results.NoContent();
-        }
+        // Här kontrolleras medvetet inte om adressen har ett konto. Det görs efter svaret, när
+        // rätt mejl väljs (se AccountEmails), så svaret är detsamma och tar lika lång tid.
+        await SavePendingAsync(db, pending, ct);
+        emails.Enqueue(valid.Email);
+        return Results.NoContent();
     }
+
+    /// <summary>
+    /// En rad per adress, i ett enda anrop så att samtidiga registreringar inte krockar. En ny
+    /// registrering ersätter alla uppgifter, aldrig bara några: de hör ihop med lösenordet.
+    /// Id och EmailSentAt behålls (se <see cref="PendingRegistration"/>).
+    /// </summary>
+    private static Task SavePendingAsync(AppDbContext db, PendingRegistration p, CancellationToken ct) =>
+        db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "PendingRegistrations"
+                ("Id", "Email", "Username", "FirstName", "BirthDate", "SexAssignedAtBirth", "PasswordHash", "CreatedAt")
+            VALUES
+                ({p.Id}, {p.Email}, {p.Username}, {p.FirstName}, {p.BirthDate}, {p.SexAssignedAtBirth}, {p.PasswordHash}, {p.CreatedAt})
+            ON CONFLICT ("Email") DO UPDATE SET
+                "Username" = EXCLUDED."Username",
+                "FirstName" = EXCLUDED."FirstName",
+                "BirthDate" = EXCLUDED."BirthDate",
+                "SexAssignedAtBirth" = EXCLUDED."SexAssignedAtBirth",
+                "PasswordHash" = EXCLUDED."PasswordHash",
+                "CreatedAt" = EXCLUDED."CreatedAt"
+            """,
+            ct);
+
+    private static AppUser ToUser(PendingRegistration pending, DateTimeOffset now) => new()
+    {
+        UserName = pending.Username,
+        Email = pending.Email,
+        EmailConfirmed = true,
+        PasswordHash = pending.PasswordHash,
+        FirstName = pending.FirstName,
+        BirthDate = pending.BirthDate,
+        SexAssignedAtBirth = pending.SexAssignedAtBirth,
+        TermsAcceptedAt = pending.CreatedAt,
+        CreatedAt = now,
+    };
 
     private enum CreateResult
     {
@@ -140,11 +179,11 @@ public static class AuthEndpoints
         EmailTaken,
     }
 
-    private static async Task<CreateResult> CreateAsync(UserManager<AppUser> users, AppUser user, string password)
+    private static async Task<CreateResult> CreateAsync(UserManager<AppUser> users, AppUser user)
     {
         try
         {
-            var result = await users.CreateAsync(user, password);
+            var result = await users.CreateAsync(user);
             if (result.Succeeded)
             {
                 return CreateResult.Created;
@@ -174,37 +213,66 @@ public static class AuthEndpoints
 
     private static async Task<IResult> VerifyEmail(
         VerifyEmailRequest request,
+        AppDbContext db,
         UserManager<AppUser> users,
-        SignInManager<AppUser> signIn)
+        SignInManager<AppUser> signIn,
+        VerificationLink link,
+        TimeProvider time,
+        CancellationToken ct)
     {
-        // Undantag från "användar-id aldrig från body": ingen är inloggad än, och id:t ger
-        // ingenting utan den signerade token som bara finns i mejlet till just den användaren.
-        var token = VerificationEmail.DecodeToken(request.Token);
-        var user = Guid.TryParse(request.UserId, out var id) ? await users.FindByIdAsync(id.ToString()) : null;
-        if (token is null || user is null)
+        var now = time.GetUtcNow();
+        var expired = PendingRegistrationCleanup.ExpiredAt(now);
+        var pending = link.Read(request.Token) is { } id
+            ? await db.PendingRegistrations.AsNoTracking()
+                .SingleOrDefaultAsync(p => p.Id == id && p.CreatedAt > expired, ct)
+            : null;
+        if (pending is null)
         {
-            return ErrorResponse.Result(StatusCodes.Status400BadRequest, InvalidLink);
+            return ErrorResponse.Result(StatusCodes.Status404NotFound, InvalidLink);
         }
 
-        var alreadyConfirmed = user.EmailConfirmed;
-        if (!(await users.ConfirmEmailAsync(user, token)).Succeeded)
+        // Länken visar att man äger adressen, lösenordet att det var man själv som registrerade
+        // sig. Utan lösenordet kunde någon annan registrera adressen och få ägaren att bekräfta.
+        var user = ToUser(pending, now);
+        if (users.PasswordHasher.VerifyHashedPassword(user, pending.PasswordHash, request.Password)
+            == PasswordVerificationResult.Failed)
         {
-            return ErrorResponse.Result(StatusCodes.Status400BadRequest, InvalidLink);
+            return ErrorResponse.Result(StatusCodes.Status401Unauthorized, WrongRegistrationPassword);
         }
 
-        // Token går att använda flera gånger tills den går ut. Logga bara in första gången,
-        // annars vore ett gammalt mejl en inloggningslänk.
-        if (!alreadyConfirmed)
+        if (request.Username?.Trim() is { } username)
         {
-            await signIn.SignInAsync(user, isPersistent: true);
+            if (RegistrationRules.NewUsernameError(username) is { } error)
+            {
+                return ErrorResponse.Result(StatusCodes.Status400BadRequest, error);
+            }
+            user.UserName = username;
         }
+
+        // Båda eller inget. Villkoret på lösenordet: en ny registrering kan ha ersatt
+        // uppgifterna sedan lösenordet kontrollerades, och då gäller inte kontrollen längre.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var deleted = await db.PendingRegistrations
+            .Where(p => p.Id == pending.Id && p.PasswordHash == pending.PasswordHash)
+            .ExecuteDeleteAsync(ct);
+        if (deleted == 0)
+        {
+            return ErrorResponse.Result(StatusCodes.Status404NotFound, InvalidLink);
+        }
+        switch (await CreateAsync(users, user))
+        {
+            case CreateResult.UsernameTaken:
+                return ErrorResponse.Result(StatusCodes.Status409Conflict, UsernameTaken);
+            case CreateResult.EmailTaken:
+                return ErrorResponse.Result(StatusCodes.Status404NotFound, InvalidLink);
+        }
+        await transaction.CommitAsync(ct);
+
+        await signIn.SignInAsync(user, isPersistent: true);
         return Results.NoContent();
     }
 
-    private static async Task<IResult> ResendVerification(
-        ResendVerificationRequest request,
-        UserManager<AppUser> users,
-        VerificationEmail verificationEmail)
+    private static IResult ResendVerification(ResendVerificationRequest request, AccountEmailQueue emails)
     {
         var email = RegistrationRules.NormalizeEmail(request.Email);
         if (!RegistrationRules.IsEmail(email))
@@ -212,10 +280,7 @@ public static class AuthEndpoints
             return ErrorResponse.Result(StatusCodes.Status400BadRequest, "Ogiltig e-postadress");
         }
 
-        if (await users.FindByEmailAsync(email) is { } user)
-        {
-            await verificationEmail.SendAsync(user);
-        }
+        emails.Enqueue(email);
         return Results.NoContent();
     }
 
@@ -223,9 +288,11 @@ public static class AuthEndpoints
         LoginRequest request,
         UserManager<AppUser> users,
         SignInManager<AppUser> signIn,
-        DummyPassword dummyPassword)
+        DummyPassword dummyPassword,
+        AppDbContext db,
+        TimeProvider time)
     {
-        var (user, error) = await CheckCredentialsAsync(request, users, signIn, dummyPassword);
+        var (user, error) = await CheckCredentialsAsync(request, users, signIn, dummyPassword, db, time);
         if (user is null)
         {
             return error!;
@@ -243,9 +310,11 @@ public static class AuthEndpoints
         LoginRequest request,
         UserManager<AppUser> users,
         SignInManager<AppUser> signIn,
-        DummyPassword dummyPassword)
+        DummyPassword dummyPassword,
+        AppDbContext db,
+        TimeProvider time)
     {
-        var (user, error) = await CheckCredentialsAsync(request, users, signIn, dummyPassword);
+        var (user, error) = await CheckCredentialsAsync(request, users, signIn, dummyPassword, db, time);
         if (user is null)
         {
             return error!;
@@ -284,7 +353,9 @@ public static class AuthEndpoints
         LoginRequest request,
         UserManager<AppUser> users,
         SignInManager<AppUser> signIn,
-        DummyPassword dummyPassword)
+        DummyPassword dummyPassword,
+        AppDbContext db,
+        TimeProvider time)
     {
         var identifier = request.Identifier.Trim();
         var password = request.Password;
@@ -305,25 +376,38 @@ public static class AuthEndpoints
             _ => null,
         };
 
-        // Okänt konto, låst konto och fel lösenord ger exakt samma svar. Därför inte
-        // PasswordSignInAsync: den svarar "ej verifierad" innan lösenordet har kontrollerats.
-        if (user is null || await users.IsLockedOutAsync(user))
+        // Okänt konto, låst konto och fel lösenord ger samma svar efter samma arbete: en
+        // hashning och en UPDATE. Den som inte har bekräftat sin e-post har inget konto än och
+        // får alltså också det svaret.
+        var known = user is not null && !await users.IsLockedOutAsync(user);
+        if (!known)
         {
             dummyPassword.Verify(users.PasswordHasher, password);
-            return (null, WrongCredentials());
         }
-        if (!await users.CheckPasswordAsync(user, password))
+        if (!known || !await users.CheckPasswordAsync(user!, password) || !await signIn.CanSignInAsync(user!))
         {
-            await users.AccessFailedAsync(user);
+            await CountFailedLoginAsync(db, known ? user!.Id : Guid.Empty, users.Options.Lockout, time.GetUtcNow());
             return (null, WrongCredentials());
-        }
-        if (!await signIn.CanSignInAsync(user))
-        {
-            return (null, ErrorResponse.Result(StatusCodes.Status403Forbidden, "Din e-post är inte bekräftad än"));
         }
 
-        await users.ResetAccessFailedCountAsync(user);
+        await users.ResetAccessFailedCountAsync(user!);
         return (user, null);
+    }
+
+    /// <summary>
+    /// Samma regel som UserManager.AccessFailedAsync, men i en enda UPDATE. Den gör annars flera
+    /// frågor för konton som finns, vilket syns på svarstiden, och tappar räkningen när två
+    /// försök sker samtidigt. För ett okänt konto (<c>Guid.Empty</c>) träffar den ingen rad.
+    /// </summary>
+    private static Task CountFailedLoginAsync(AppDbContext db, Guid userId, LockoutOptions lockout, DateTimeOffset now)
+    {
+        var countBeforeLockout = lockout.MaxFailedAccessAttempts - 1;
+        DateTimeOffset? lockedUntil = now + lockout.DefaultLockoutTimeSpan;
+        return db.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.LockoutEnd, u => u.AccessFailedCount >= countBeforeLockout ? lockedUntil : u.LockoutEnd)
+                .SetProperty(u => u.AccessFailedCount, u => u.AccessFailedCount >= countBeforeLockout ? 0 : u.AccessFailedCount + 1));
     }
 
     private static async Task<IResult> GetSession(ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)

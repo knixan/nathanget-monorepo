@@ -19,7 +19,10 @@ public sealed record LoginRequest(string Identifier, string Password);
 
 public sealed record RefreshTokenRequest(string RefreshToken);
 
-public sealed record VerifyEmailRequest(string UserId, string Token);
+/// <param name="Token">Från länken i mejlet. Visar att man äger adressen.</param>
+/// <param name="Password">Från registreringen. Visar att det var man själv som registrerade sig.</param>
+/// <param name="Username">Bara om smeknamnet från registreringen hann bli upptaget (409).</param>
+public sealed record VerifyEmailRequest(string Token, string Password, string? Username = null);
 
 public sealed record ResendVerificationRequest(string Email);
 

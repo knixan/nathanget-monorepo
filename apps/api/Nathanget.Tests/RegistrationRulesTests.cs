@@ -116,6 +116,20 @@ public class RegistrationRulesTests
     public void Nekar_värden_för_kön_vid_födsel_som_inte_finns_i_listan(string? sex) =>
         Assert.Equal("Välj ett alternativ", Fel(Giltig with { SexAssignedAtBirth = sex }));
 
+    // Nytt smeknamn när man bekräftar e-posten och det man valde hann tas av någon annan (#58).
+    [Theory]
+    [InlineData("k", "Smeknamnet måste vara minst 2 tecken")]
+    [InlineData("kalle anka", "Endast bokstäver, siffror samt . _ -")]
+    [InlineData("admin", "Smeknamnet går inte att använda. Välj ett annat.")]
+    [InlineData("Nathanget_kalle", "Smeknamnet går inte att använda. Välj ett annat.")]
+    [InlineData("..", "Smeknamnet går inte att använda. Välj ett annat.")]
+    public void Nytt_smeknamn_vid_bekräftelsen_följer_samma_regler(string username, string expected) =>
+        Assert.Equal(expected, RegistrationRules.NewUsernameError(username));
+
+    [Fact]
+    public void Godkänner_giltigt_nytt_smeknamn_vid_bekräftelsen() =>
+        Assert.Null(RegistrationRules.NewUsernameError("Kalle_2011"));
+
     [Fact]
     public void Kräver_att_villkoren_är_godkända() =>
         Assert.Equal(

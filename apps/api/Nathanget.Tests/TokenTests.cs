@@ -96,16 +96,17 @@ public class TokenTests(DatabaseApiFactory factory)
     }
 
     [Fact]
-    public async Task Token_kräver_verifierad_epost_och_rätt_lösenord()
+    public async Task Token_kräver_bekräftad_epost_och_rätt_lösenord_med_samma_svar()
     {
         var user = TestUser.New();
         var client = factory.CreateBrowser();
         await user.RegisterAsync(client);
 
-        await (await TokenAsync(client, user.Email, "fel-lösenord")).ShouldBeErrorAsync(
-            HttpStatusCode.Unauthorized, "Fel uppgifter. Kontrollera e-post/smeknamn och lösenord.");
-        await (await TokenAsync(client, user.Email, user.Password)).ShouldBeErrorAsync(
-            HttpStatusCode.Forbidden, "Din e-post är inte bekräftad än");
+        foreach (var password in new[] { "fel-lösenord", user.Password })
+        {
+            await (await TokenAsync(client, user.Email, password)).ShouldBeErrorAsync(
+                HttpStatusCode.Unauthorized, "Fel uppgifter. Kontrollera e-post/smeknamn och lösenord.");
+        }
     }
 
     [Fact]

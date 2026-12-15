@@ -67,9 +67,18 @@ dotnet user-secrets set "Email:User" "adress@gmail.com" --project Nathanget.Api
 dotnet user-secrets set "Email:Password" "app-lösenordet" --project Nathanget.Api
 ```
 
-> Starta bara det du behöver: `pnpm --filter @nathanget/api --filter @nathanget/web dev`.
+## Köra projektet
 
-Standardportar i dev:
+Första gången: följ [Kom igång](#kom-igång). Sedan räcker de här. Kör från repo-roten om inget
+annat står. `Ctrl+C` stoppar.
+
+```bash
+pnpm dev                                                    # allt: api, web och mobil
+pnpm --filter @nathanget/api --filter @nathanget/web dev    # bara api och web (vanligast)
+pnpm --filter @nathanget/web dev                            # bara web
+pnpm --filter @nathanget/api dev                            # bara api
+pnpm --filter @nathanget/mobile start                       # bara mobil (Expo): a = android, i = ios, w = web
+```
 
 | Tjänst        | URL                   |
 | ------------- | --------------------- |
@@ -77,13 +86,32 @@ Standardportar i dev:
 | Web           | http://localhost:5173 |
 | Mobile (Expo) | http://localhost:8081 |
 
-### Köra en enskild app
+### När koden har ändrats
+
+Efter `git pull`, eller när någon (du eller en agent) har ändrat databasen. Stoppa API:t först,
+annars är byggfilerna låsta.
 
 ```bash
-pnpm --filter @nathanget/web dev
-pnpm --filter @nathanget/api dev
-pnpm --filter @nathanget/mobile start      # Expo; tryck a / i / w för android / ios / web
+pnpm install                                              # nya beroenden
+cd apps/api
+dotnet ef migrations list --project Nathanget.Api         # "(Pending)" = inte körd i din databas
+dotnet ef database update --project Nathanget.Api         # kör dem som saknas
+cd ../..
 ```
+
+Läs migreringen i `apps/api/Nathanget.Api/Data/Migrations/` först: en del raderar data.
+
+### Om något strular
+
+| Du ser                                         | Trolig orsak och lösning                                                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| "Något gick fel" när du sparar eller loggar in | Databasen ligger efter koden: kör `dotnet ef database update` (ovan). Felet står i API:ts terminal                                 |
+| Alla anrop misslyckas                          | API:t är inte igång. http://localhost:3001/health ska svara `{"status":"ok"}`                                                      |
+| Inget mejl kommer                              | Utan `Email:User` skrivs mejlet, med länken, i API:ts terminal. Starta api i en egen terminal, annars syns bara de senaste raderna |
+| "The file is locked by: Nathanget.Api"         | API:t kör redan. Stoppa `pnpm dev` och försök igen                                                                                 |
+| Web startar på en annan port än 5173           | En gammal `pnpm dev` kör i en annan terminal. Stäng den                                                                            |
+| Många röda tester i `apps/api`                 | Docker Desktop är inte igång                                                                                                       |
+| "För många förfrågningar"                      | Spärren mot lösenordsgissning (20 anrop per minut). Vänta en minut                                                                 |
 
 ## Inställningar
 
@@ -138,17 +166,19 @@ pnpm --filter @nathanget/design-tokens generate
 Mobilen importerar värdena direkt. Byter du typsnitt ska typsnittsfilerna också bytas i
 `apps/web/index.html`, `apps/mobile/src/constants/theme.ts` och `apps/mobile/src/app/_layout.tsx`.
 
-## Scripts (repo-roten)
+## Kontroller (repo-roten)
 
-Alla kör via Turborepo över hela workspacet:
+Gäller hela repot. Att starta apparna står under [Köra projektet](#köra-projektet).
 
-| Kommando         | Gör                           |
-| ---------------- | ----------------------------- |
-| `pnpm dev`       | Startar alla appar i dev-läge |
-| `pnpm build`     | Bygger alla paket             |
-| `pnpm lint`      | Lintar alla paket             |
-| `pnpm typecheck` | Typkollar alla paket          |
-| `pnpm test`      | Kör tester (vitest, xUnit)    |
+| Kommando            | Gör                                                    |
+| ------------------- | ------------------------------------------------------ |
+| `pnpm format`       | Formaterar allt utom C# (`dotnet format` i `apps/api`) |
+| `pnpm format:check` | Kontrollerar formateringen utan att ändra              |
+| `pnpm lint`         | Lintar alla paket                                      |
+| `pnpm typecheck`    | Typkollar alla paket                                   |
+| `pnpm test`         | Kör tester (vitest, xUnit). Kräver Docker              |
+| `pnpm build`        | Bygger alla paket                                      |
+| `pnpm generate:api` | Uppdaterar klientkoden efter ändringar i API:t         |
 
 ## Tester
 
@@ -248,8 +278,10 @@ pnpm format && pnpm turbo run lint typecheck test build
 - **Validering på servern** av ålder, villkor och alla fält (`Rules/`). Födelsedatum, kön vid
   födseln och e-post lämnas aldrig ut till andra användare.
 - **Lösenord** hashas med PBKDF2 (210 000 varv). Tio felaktiga försök låser kontot i fem minuter.
-- **Konton avslöjas inte:** registrering, ny länk och inloggning svarar likadant oavsett om
-  e-postadressen har ett konto.
+- **Konton avslöjas inte:** registrering, ny länk och inloggning svarar likadant, efter samma
+  databasanrop, oavsett om e-postadressen har ett konto. Rätt mejl väljs först efter svaret.
+- **Ingen kan ta över en adress:** kontot skapas först när e-posten bekräftas, med länken i mejlet
+  _och_ lösenordet från registreringen. Obekräftade registreringar raderas efter 7 dagar.
 - **Cookien** är HttpOnly, Secure och SameSite=Strict (skydd mot XSS-stöld och CSRF).
 - **Rate limiting** per IP: 20 anrop/min på inloggning, registrering och mejl, 120 på övrigt.
   Den ligger i minnet och räcker för en serverinstans.
@@ -257,4 +289,4 @@ pnpm format && pnpm turbo run lint typecheck test build
 
 **Innan produktion** (se kanban): bakom en proxy måste `ForwardedHeaders` konfigureras, annars
 delar alla användare samma IP i rate limiting. Data Protection-nycklarna måste sparas utanför
-containern, annars loggas alla ut vid varje omstart.
+containern, annars loggas alla ut och bekräftelselänkarna slutar gälla vid varje omstart.

@@ -49,8 +49,7 @@ public static partial class RegistrationRules
         var sex = input.SexAssignedAtBirth ?? "";
         var birthDateError = BirthDateError(input.BirthDate, today, out var birthDate);
 
-        error = UsernameError(username)
-            ?? (IsReserved(username) ? "Smeknamnet går inte att använda. Välj ett annat." : null)
+        error = NewUsernameError(username)
             ?? FirstNameError(firstName)
             ?? (IsEmail(email) ? null : "Ogiltig e-postadress")
             ?? PasswordError(password)
@@ -79,6 +78,11 @@ public static partial class RegistrationRules
         email.Length <= UserLimits.MaxEmailLength && EmailPattern().IsMatch(email);
 
     public static bool IsUsername(string username) => UsernameError(username) is null;
+
+    /// <summary>Felet för ett smeknamn till ett nytt konto, eller <c>null</c> om det går att använda.</summary>
+    public static string? NewUsernameError(string username) =>
+        UsernameError(username)
+            ?? (IsReserved(username) ? "Smeknamnet går inte att använda. Välj ett annat." : null);
 
     /// <summary>Kontrolleras bara för nya konton, inte i <see cref="IsUsername"/> (inloggning och profiler).</summary>
     private static bool IsReserved(string username)

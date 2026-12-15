@@ -2,7 +2,7 @@ import {
   BookOpen,
   Footprints,
   House,
-  FlameKindling,
+  MessagesSquare,
   Search,
   SquarePen,
   SquareUserRound,
@@ -28,7 +28,7 @@ export const navItems: NavItem[] = [
   { label: "Fotavtryck", to: "/", icon: Footprints },
   { label: "Gästbok", to: "/", icon: BookOpen },
   { label: "Klotterplanket", to: "/", icon: SquarePen },
-  { label: "Träffpunkten", to: "/", icon: FlameKindling },
+  { label: "Torget", to: "/", icon: MessagesSquare },
   { label: "Vänner", to: "/", icon: Users },
   { label: "Sök", to: "/", icon: Search },
 ];

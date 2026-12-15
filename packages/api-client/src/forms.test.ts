@@ -10,10 +10,15 @@ import {
   profileSchema,
   registerSchema,
   SWEDISH_COUNTIES,
+  verifyEmailSchema,
 } from "./index";
 
 /** Första felet för ett fält, som formuläret visar det. */
-function fel(schema: typeof registerSchema | typeof loginSchema | typeof profileSchema, v: object) {
+function fel(
+  schema:
+    typeof registerSchema | typeof loginSchema | typeof verifyEmailSchema | typeof profileSchema,
+  v: object,
+) {
   const result = schema.safeParse(v);
   return result.success ? null : result.error.issues[0]?.message;
 }
@@ -88,6 +93,17 @@ describe("loginSchema", () => {
     expect(fel(loginSchema, { identifier: "kalle", password: "x" })).toBeNull();
     expect(fel(loginSchema, { identifier: " ", password: "x" })).toBe("Ange e-post eller smeknamn");
     expect(fel(loginSchema, { identifier: "kalle", password: "" })).toBe("Ange ditt lösenord");
+  });
+});
+
+describe("verifyEmailSchema", () => {
+  it("kräver lösenordet, och smeknamnet bara när fältet visas", () => {
+    expect(fel(verifyEmailSchema, { password: "x" })).toBeNull();
+    expect(fel(verifyEmailSchema, { password: "" })).toBe("Ange ditt lösenord");
+    expect(fel(verifyEmailSchema, { password: "x", username: "" })).toBe(
+      "Smeknamnet måste vara minst 2 tecken",
+    );
+    expect(verifyEmailSchema.parse({ password: "x", username: " Kalle " }).username).toBe("Kalle");
   });
 });
 

@@ -4,18 +4,29 @@ import {
   LoginBody,
   RegisterBody,
   UpdateMyProfileBody,
+  VerifyEmailBody,
   updateMyProfileBodyBioMax,
   updateMyProfileBodyInterestsItemMax,
   updateMyProfileBodyInterestsMax,
 } from "./generated/endpoints";
-import { MIN_AGE } from "./generated/min-age";
+import {
+  MIN_AGE,
+  PENDING_REGISTRATION_DAYS,
+  VERIFICATION_EMAIL_COOLDOWN_MINUTES,
+} from "./generated/limits";
 import "./messages";
 
 // Formulärens scheman: de genererade från backenden plus det som bara finns i ett formulär
 // (bekräfta lösenord, trimma, godkänn villkoren). Skriv aldrig in en gräns här – den ändras
 // i C# (Rules/) och kommer hit med `pnpm generate:api`.
 
-export { MIN_AGE };
+export { MIN_AGE, PENDING_REGISTRATION_DAYS, VERIFICATION_EMAIL_COOLDOWN_MINUTES };
+
+/** Hur ofta man kan få en ny bekräftelselänk, för texten "högst en per …". */
+export const verificationEmailCooldownText =
+  VERIFICATION_EMAIL_COOLDOWN_MINUTES === 1
+    ? "minut"
+    : `${VERIFICATION_EMAIL_COOLDOWN_MINUTES} minuter`;
 export const MAX_BIO_LENGTH = updateMyProfileBodyBioMax;
 export const MAX_INTERESTS = updateMyProfileBodyInterestsMax;
 export const MAX_INTEREST_LENGTH = updateMyProfileBodyInterestsItemMax;
@@ -106,6 +117,17 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+/**
+ * Bekräfta e-postadressen: lösenordet från registreringen. `username` är med bara när det
+ * man valde hann bli upptaget (servern svarar 409).
+ */
+export const verifyEmailSchema = z.object({
+  password: VerifyEmailBody.shape.password,
+  username: trimmed(VerifyEmailBody.shape.username.unwrap().unwrap()).optional(),
+});
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 
 const profile = UpdateMyProfileBody.shape;
 

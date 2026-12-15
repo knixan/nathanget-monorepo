@@ -6,7 +6,7 @@ import * as zod from "zod";
 export const HealthResponse = zod.unknown();
 
 /**
- * @summary Skapar ett konto och skickar ett verifieringsmejl
+ * @summary Sparar en registrering och skickar ett mejl – samma svar oavsett om adressen har ett konto
  */
 export const registerBodyUsernameMin = 2;
 export const registerBodyUsernameMax = 30;
@@ -36,11 +36,24 @@ export const RegisterBody = zod.object({
 export const RegisterResponse = zod.void();
 
 /**
- * @summary Bekräftar e-postadressen och loggar in första gången
+ * @summary Bekräftar e-postadressen med länken och lösenordet, skapar kontot och loggar in
  */
+export const verifyEmailBodyPasswordMin = 1;
+
+export const verifyEmailBodyUsernameMin = 2;
+export const verifyEmailBodyUsernameMax = 30;
+
+export const verifyEmailBodyUsernameRegExp = new RegExp("^[a-zA-Z0-9_.-]+$");
+
 export const VerifyEmailBody = zod.object({
-  userId: zod.string(),
   token: zod.string(),
+  password: zod.string().min(verifyEmailBodyPasswordMin),
+  username: zod
+    .string()
+    .min(verifyEmailBodyUsernameMin)
+    .max(verifyEmailBodyUsernameMax)
+    .regex(verifyEmailBodyUsernameRegExp)
+    .nullish(),
 });
 
 export const VerifyEmailResponse = zod.void();

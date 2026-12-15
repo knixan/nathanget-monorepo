@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import logo from "@/assets/nathanget-logga.webp";
+import logoSymbol from "@/assets/nathanget-symbol-v2.webp";
 import { cn } from "@/lib/utils";
 
 export function Logo({ className }: { className?: string }) {
@@ -8,9 +8,13 @@ export function Logo({ className }: { className?: string }) {
     <Link
       to="/"
       aria-label="Näthänget – till startsidan"
-      className={cn("inline-flex shrink-0 transition-opacity hover:opacity-80", className)}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-2 transition-opacity hover:opacity-80",
+        className,
+      )}
     >
-      <img src={logo} alt="Näthänget" className="h-18 w-auto" />
+      <img src={logoSymbol} alt="" className="size-12" />
+      <span className="font-display text-xl font-bold tracking-tight text-primary">Näthänget</span>
     </Link>
   );
 }

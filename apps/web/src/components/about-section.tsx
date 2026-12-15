@@ -13,7 +13,7 @@ export function AboutSection() {
         Det handlar om <span className="text-cyan">riktiga samtal</span>, gemensamma intressen och
         äkta vänskap – precis som förr. Skriv i din gästbok,{" "}
         <span className="text-cyan">dela tankar på klotterplanket</span>, skicka flaskpost till dina
-        vänner eller <span className="text-cyan">hitta</span> någon nära dig på Träffpunkten.
+        vänner eller <span className="text-cyan">snacka med folk från ditt län</span> på Torget.
       </blockquote>
     </section>
   );

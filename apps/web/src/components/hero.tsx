@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { LogIn, SquareUserRound, UserPlus } from "lucide-react";
 
-import heroMobileUrl from "@/assets/hero-mobile.webp";
-import heroUrl from "@/assets/hero.webp";
+import heroMobileUrl from "@/assets/hero-mobile-v2.webp";
+import heroUrl from "@/assets/hero-v2.webp";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,7 @@ import { MIN_AGE } from "@nathanget/api-client";
 const INTRO =
   "Näthänget - mötesplatsen för dig som vill träffa nya människor, snacka, dela intressen och ha kul online. Var dig själv  - utan filter.";
 
-const HERO_ALT = "Ungdomar som hänger runt en lägereld i skogen";
+const HERO_ALT = "Ungdomar vid en lägereld och ett klotterplank med färgglada lappar i skogen";
 
 function Heading() {
   return (
@@ -77,7 +77,7 @@ export function Hero() {
         <img
           src={heroUrl}
           alt={HERO_ALT}
-          className="h-[clamp(30rem,58vh,44rem)] w-full object-cover"
+          className="h-[clamp(30rem,58vh,44rem)] max-h-[45vw] w-full object-cover object-right"
           loading="eager"
         />
         <div className="absolute inset-0 bg-linear-to-r from-black/85 via-black/45 to-transparent" />

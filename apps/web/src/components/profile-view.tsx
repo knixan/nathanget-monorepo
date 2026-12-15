@@ -1,7 +1,7 @@
 import { BookOpen, Film, Gamepad2, Music } from "lucide-react";
 import type { ReactNode } from "react";
 
-import heroBg from "@/assets/hero.webp";
+import heroBg from "@/assets/bakgrund.webp";
 import type { ProfileFields } from "@nathanget/api-client";
 import { avatarUrl } from "@/lib/avatars";
 
@@ -66,11 +66,6 @@ export function ProfileView({ profile, action }: ProfileViewProps) {
           <div className="space-y-2">
             <h1 className="font-display text-3xl text-cyan">{name}</h1>
             {metaLine ? <p className="text-sm text-foreground/90">{metaLine}</p> : null}
-            {profile.bio ? (
-              <p className="line-clamp-3 max-w-md text-sm leading-relaxed whitespace-pre-wrap text-foreground/80">
-                {profile.bio}
-              </p>
-            ) : null}
             {profile.createdAt ? (
               <p className="text-sm">
                 <span className="block text-xs font-medium text-cyan">Medlem sedan</span>
@@ -90,8 +85,8 @@ export function ProfileView({ profile, action }: ProfileViewProps) {
         </p>
       </Card>
 
-      {/* 3 kolumner */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
+      {/* Ingen "senast online": den avslöjar när någon brukar vara aktiv (beslut 2026-12-15). */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card>
           <Heading>Intressen &amp; Hobbys</Heading>
           {profile.interests.length > 0 ? (
@@ -129,11 +124,6 @@ export function ProfileView({ profile, action }: ProfileViewProps) {
           ) : (
             <p className="mt-4 text-center text-sm text-muted-foreground">Inga favoriter än.</p>
           )}
-        </Card>
-
-        <Card>
-          <Heading>Senast Online</Heading>
-          <p className="mt-4 text-sm text-muted-foreground">Kommer snart.</p>
         </Card>
       </div>
     </div>

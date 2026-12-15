@@ -61,7 +61,7 @@ export async function signOut() {
   setUser(null);
 }
 
-/** Skapar kontot. Verifieringslänken i mejlet öppnas i webbläsaren, sedan loggar man in här. */
+/** Registrerar. Kontot skapas när länken i mejlet öppnas i webbläsaren, sedan loggar man in här. */
 export async function signUp(input: RegisterInput) {
   await request("/auth/register", { method: "POST", body: toRegisterRequest(input) });
 }

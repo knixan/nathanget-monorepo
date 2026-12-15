@@ -20,7 +20,7 @@
     "/auth/register": {
       "post": {
         "tags": ["Auth"],
-        "summary": "Skapar ett konto och skickar ett verifieringsmejl",
+        "summary": "Sparar en registrering och skickar ett mejl – samma svar oavsett om adressen har ett konto",
         "operationId": "Register",
         "requestBody": {
           "content": {
@@ -62,7 +62,7 @@
     "/auth/verify-email": {
       "post": {
         "tags": ["Auth"],
-        "summary": "Bekräftar e-postadressen och loggar in första gången",
+        "summary": "Bekräftar e-postadressen med länken och lösenordet, skapar kontot och loggar in",
         "operationId": "VerifyEmail",
         "requestBody": {
           "content": {
@@ -80,6 +80,36 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -168,16 +198,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
           }
         }
       }
@@ -220,16 +240,6 @@
           },
           "401": {
             "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -797,14 +807,21 @@
         }
       },
       "VerifyEmailRequest": {
-        "required": ["userId", "token"],
+        "required": ["token", "password"],
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "string"
-          },
           "token": {
             "type": "string"
+          },
+          "password": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 30,
+            "minLength": 2,
+            "pattern": "^[a-zA-Z0-9_.-]+$",
+            "type": ["null", "string"]
           }
         }
       }
@@ -820,5 +837,9 @@
     {
       "name": "Profil"
     }
-  ]
+  ],
+  "x-limits": {
+    "pendingRegistrationDays": 7,
+    "verificationEmailCooldownMinutes": 1
+  }
 }

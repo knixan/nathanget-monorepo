@@ -6,7 +6,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "generate": "orval --config orval.config.ts && node scripts/generate-min-age.mjs && prettier --write openapi.json",
+    "generate": "orval --config orval.config.ts && node scripts/generate-limits.mjs && prettier --write openapi.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

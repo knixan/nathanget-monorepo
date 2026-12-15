@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 namespace Nathanget.Api.Data;
 
 /// <summary>
-/// En användare. Innehåller hemligheter (PasswordHash, SecurityStamp) och privata uppgifter
+/// En användare med bekräftad e-post (innan dess: <see cref="PendingRegistration"/>). Innehåller hemligheter (PasswordHash, SecurityStamp) och privata uppgifter
 /// (e-post, födelsedatum, kön vid födseln) – returnera därför aldrig entiteten från en
 /// endpoint, utan projicera till en DTO.
 /// </summary>
@@ -27,8 +27,8 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public required DateTimeOffset CreatedAt { get; set; }
 
-    /// <summary>Senaste verifieringsmejlet, så att ingen kan fylla någon annans inkorg.</summary>
-    public DateTimeOffset? VerificationEmailSentAt { get; set; }
+    /// <summary>Senaste "Du har redan ett konto"-mejlet, så att ingen kan fylla någon annans inkorg.</summary>
+    public DateTimeOffset? AlreadyRegisteredEmailSentAt { get; set; }
 
     // --- Profil (syns för andra inloggade) ---
 

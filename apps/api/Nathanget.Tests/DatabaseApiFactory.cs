@@ -1,10 +1,13 @@
 using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Nathanget.Api.Data;
 using Nathanget.Api.Features.Email;
@@ -22,6 +25,7 @@ public sealed class DatabaseApiFactory : ApiFactory, IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public FakeEmailSender Emails { get; } = new();
+    private readonly RequestSqlLog _sql = new();
 
     protected override string ConnectionString => _postgres.GetConnectionString();
 
@@ -44,6 +48,7 @@ public sealed class DatabaseApiFactory : ApiFactory, IAsyncLifetime
         {
             services.AddSingleton<IEmailSender>(Emails);
             services.AddSingleton<IStartupFilter, ClientIpFilter>();
+            services.ConfigureDbContext<AppDbContext>(o => o.AddInterceptors(_sql));
         });
     }
 
@@ -61,6 +66,22 @@ public sealed class DatabaseApiFactory : ApiFactory, IAsyncLifetime
         var ip = new IPAddress([10, .. Guid.NewGuid().ToByteArray()[..3]]);
         client.DefaultRequestHeaders.Add(ClientIpFilter.Header, ip.ToString());
         return client;
+    }
+
+    /// <summary>SQL som API:t har kört innan det svarade den här webbläsaren (inte bakgrundsjobben).</summary>
+    public IReadOnlyList<string> SqlFor(HttpClient browser) =>
+        _sql.For(browser.DefaultRequestHeaders.GetValues(ClientIpFilter.Header).Single());
+
+    /// <summary>
+    /// Väntar tills alla mejl som redan begärts är hanterade. Köerna är först in, först ut, så
+    /// när ett mejl till en ny användare har kommit fram är allt före det klart. Gör att ett
+    /// test kan visa att ett mejl <em>inte</em> skickades.
+    /// </summary>
+    public async Task WaitForEarlierEmailsAsync()
+    {
+        var last = TestUser.New();
+        await last.RegisterAsync(CreateBrowser());
+        await Emails.WaitForAsync(last.Email);
     }
 
     public async Task<T> WithDb<T>(Func<AppDbContext, Task<T>> action)
@@ -93,6 +114,37 @@ public sealed class DatabaseApiFactory : ApiFactory, IAsyncLifetime
             });
             next(app);
         };
+    }
+}
+
+/// <summary>Sparar SQL per IP-adress, alltså per <see cref="DatabaseApiFactory.CreateBrowser"/>.</summary>
+public sealed class RequestSqlLog : DbCommandInterceptor
+{
+    private static readonly HttpContextAccessor Http = new();
+    private readonly ConcurrentQueue<(string Ip, string Sql)> _log = new();
+
+    public IReadOnlyList<string> For(string ip) => [.. _log.Where(l => l.Ip == ip).Select(l => l.Sql)];
+
+    private void Add(DbCommand command)
+    {
+        if (Http.HttpContext?.Connection.RemoteIpAddress is { } ip)
+        {
+            _log.Enqueue((ip.ToString(), command.CommandText));
+        }
+    }
+
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
+    {
+        Add(command);
+        return base.ReaderExecutingAsync(command, eventData, result, ct);
+    }
+
+    public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
+    {
+        Add(command);
+        return base.NonQueryExecutingAsync(command, eventData, result, ct);
     }
 }
 

@@ -17,6 +17,7 @@ import {
   registerSchema,
   sexAssignedAtBirthValues,
   toDateString,
+  verificationEmailCooldownText,
   type RegisterInput,
 } from "@nathanget/api-client";
 
@@ -63,9 +64,11 @@ function RegisterPage() {
       return;
     }
 
-    // Obs: en redan registrerad e-post ger också "success" (servern avslöjar
-    // inte vilka adresser som har konton). Bekräftelseskärmen tar höjd för det.
+    // Obs: en adress som redan har ett konto ger samma svar (servern avslöjar inte vilka som
+    // har konton), men ett annat mejl. Texten nedan måste därför stämma i båda fallen.
     setRegisteredEmail(values.email);
+    // Formuläret är långt. Utan det här hamnar texten om mejlet ovanför skärmen på en telefon.
+    window.scrollTo(0, 0);
   });
 
   async function resend() {
@@ -92,9 +95,9 @@ function RegisterPage() {
         <div className="space-y-4 text-sm text-muted-foreground">
           <MailCheck className="size-8 text-cyan" aria-hidden />
           <p>
-            Vi har skickat en verifieringslänk till{" "}
-            <strong className="text-foreground">{registeredEmail}</strong>. Klicka på länken i
-            mejlet för att aktivera ditt konto.
+            Vi har skickat ett mejl till{" "}
+            <strong className="break-words text-foreground">{registeredEmail}</strong>. Öppna länken
+            och skriv lösenordet du nyss valde, så är ditt konto klart.
           </p>
 
           <div className="space-y-2 rounded-md border border-border bg-muted p-3">
@@ -108,11 +111,26 @@ function RegisterPage() {
                 </Link>{" "}
                 istället.
               </li>
+              <li>
+                Blev adressen eller lösenordet fel?{" "}
+                <button
+                  type="button"
+                  className="cursor-pointer text-primary hover:underline"
+                  onClick={() => {
+                    setRegisteredEmail(null);
+                    setResent(false);
+                    setServerError(null);
+                  }}
+                >
+                  Ändra och skicka igen
+                </button>
+                .
+              </li>
             </ul>
             {resent ? (
               <p className="text-cyan">
-                En ny länk är på väg. Du kan få högst en i minuten, så vänta lite om den inte dyker
-                upp.
+                En ny länk är på väg. Du kan få högst en per {verificationEmailCooldownText}, så
+                vänta lite om den inte dyker upp.
               </p>
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={resend}>

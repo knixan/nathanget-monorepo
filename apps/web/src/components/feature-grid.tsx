@@ -1,6 +1,6 @@
 import {
   BookOpen,
-  FlameKindling,
+  Coffee,
   MessagesSquare,
   SquarePen,
   SquareUserRound,
@@ -31,9 +31,9 @@ const features: Feature[] = [
     description: "Skriv på klotterplanket och läs de senaste inläggen från alla medlemmar.",
   },
   {
-    icon: FlameKindling,
-    title: "Träffpunkten",
-    description: "Läs och skriv inlägg till och från andra som befinner sig i närheten.",
+    icon: Coffee,
+    title: "Hänget",
+    description: "Slå dig ner vid ett bord på kaféet och prata om det du gillar.",
   },
   {
     icon: BottleWine,
@@ -42,8 +42,8 @@ const features: Feature[] = [
   },
   {
     icon: MessagesSquare,
-    title: "Gruppchatt",
-    description: "Gruppchatta med flera användare som är från samma län.",
+    title: "Torget",
+    description: "En öppen chatt för alla i ditt län, där alla ser vad som skrivs.",
   },
 ];
 

@@ -17,6 +17,9 @@ public sealed class OpenApiContract : IOpenApiDocumentTransformer
     /// <summary>Åldersgränsen går inte att uttrycka i OpenAPI, så den får en egen nyckel.</summary>
     public const string MinAgeExtension = "x-min-age";
 
+    /// <summary>Gränser som inte hör till ett fält, t.ex. tider som visas i texter.</summary>
+    public const string LimitsExtension = "x-limits";
+
     public Task TransformAsync(
         OpenApiDocument document,
         OpenApiDocumentTransformerContext context,
@@ -26,13 +29,14 @@ public sealed class OpenApiContract : IOpenApiDocumentTransformer
         document.Info.Version = "v1";
         // Adressen skiljer sig mellan miljöer; klienterna har sin egen.
         document.Servers = [];
-
-        Describe<RegisterRequest>(document, nameof(RegisterRequest.Username), s =>
+        document.Extensions ??= new Dictionary<string, IOpenApiExtension>();
+        document.Extensions[LimitsExtension] = new JsonNodeExtension(new JsonObject
         {
-            s.MinLength = UserLimits.MinUsernameLength;
-            s.MaxLength = UserLimits.MaxUsernameLength;
-            s.Pattern = UserLimits.UsernamePattern;
+            ["pendingRegistrationDays"] = UserLimits.PendingRegistrationDays,
+            ["verificationEmailCooldownMinutes"] = UserLimits.VerificationEmailCooldownMinutes,
         });
+
+        Describe<RegisterRequest>(document, nameof(RegisterRequest.Username), DescribeUsername);
         Describe<RegisterRequest>(document, nameof(RegisterRequest.FirstName), s =>
             s.MaxLength = UserLimits.MaxFirstNameLength);
         Describe<RegisterRequest>(document, nameof(RegisterRequest.Email), DescribeEmail);
@@ -52,6 +56,8 @@ public sealed class OpenApiContract : IOpenApiDocumentTransformer
 
         Describe<LoginRequest>(document, nameof(LoginRequest.Identifier), s => s.MinLength = 1);
         Describe<LoginRequest>(document, nameof(LoginRequest.Password), s => s.MinLength = 1);
+        Describe<VerifyEmailRequest>(document, nameof(VerifyEmailRequest.Password), s => s.MinLength = 1);
+        Describe<VerifyEmailRequest>(document, nameof(VerifyEmailRequest.Username), DescribeUsername);
         Describe<ResendVerificationRequest>(document, nameof(ResendVerificationRequest.Email), DescribeEmail);
 
         Describe<UpdateProfileRequest>(document, nameof(UpdateProfileRequest.Avatar), s =>
@@ -81,6 +87,13 @@ public sealed class OpenApiContract : IOpenApiDocumentTransformer
         });
 
         return Task.CompletedTask;
+    }
+
+    private static void DescribeUsername(OpenApiSchema schema)
+    {
+        schema.MinLength = UserLimits.MinUsernameLength;
+        schema.MaxLength = UserLimits.MaxUsernameLength;
+        schema.Pattern = UserLimits.UsernamePattern;
     }
 
     private static void DescribeEmail(OpenApiSchema schema)

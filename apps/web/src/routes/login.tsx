@@ -9,7 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { resendVerification, signIn } from "@/lib/auth-client";
-import { ApiError, errorMessage, loginSchema, type LoginInput } from "@nathanget/api-client";
+import {
+  ApiError,
+  errorMessage,
+  loginSchema,
+  verificationEmailCooldownText,
+  type LoginInput,
+} from "@nathanget/api-client";
 
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({ redirect: z.string().optional() }),
@@ -20,7 +26,7 @@ function LoginPage() {
   const navigate = useNavigate();
   const { redirect: redirectTo } = Route.useSearch();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [unverified, setUnverified] = useState<{ email: string | null } | null>(null);
+  const [rejected, setRejected] = useState<{ email: string | null } | null>(null);
   const [resent, setResent] = useState(false);
 
   const form = useForm<LoginInput>({
@@ -30,7 +36,7 @@ function LoginPage() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setServerError(null);
-    setUnverified(null);
+    setRejected(null);
     setResent(false);
 
     const identifier = values.identifier;
@@ -39,10 +45,11 @@ function LoginPage() {
     try {
       await signIn(values);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 403) {
-        setUnverified({ email: isEmail ? identifier : null });
-      } else {
-        setServerError(errorMessage(error));
+      setServerError(errorMessage(error));
+      // Servern säger inte om det var lösenordet som var fel eller om e-posten inte är
+      // bekräftad än (då vore det ett sätt att ta reda på vem som har konto).
+      if (error instanceof ApiError && error.status === 401) {
+        setRejected({ email: isEmail ? identifier : null });
       }
       return;
     }
@@ -51,9 +58,9 @@ function LoginPage() {
   });
 
   async function resend() {
-    if (!unverified?.email) return;
+    if (!rejected?.email) return;
     try {
-      await resendVerification(unverified.email);
+      await resendVerification(rejected.email);
       setResent(true);
     } catch (error) {
       setServerError(errorMessage(error));
@@ -101,16 +108,17 @@ function LoginPage() {
           </p>
         ) : null}
 
-        {unverified ? (
+        {rejected ? (
           <div className="space-y-2 rounded-md border border-border bg-muted p-3 text-sm">
             <p className="text-muted-foreground">
-              Din e-post är inte bekräftad än. Kolla mejlen för verifieringslänken.
+              <strong className="text-foreground">Nyss registrerad?</strong> Bekräfta din e-post
+              först, med länken i mejlet vi skickade.
             </p>
-            {unverified.email ? (
+            {rejected.email ? (
               resent ? (
                 <p className="text-cyan">
-                  En ny länk är på väg. Du kan få högst en i minuten, så vänta lite om den inte
-                  dyker upp.
+                  Klart! Väntar din adress på att bekräftas är en ny länk på väg. Du kan få högst en
+                  per {verificationEmailCooldownText}.
                 </p>
               ) : (
                 <Button type="button" variant="outline" size="sm" onClick={resend}>
@@ -119,7 +127,8 @@ function LoginPage() {
               )
             ) : (
               <p className="text-muted-foreground">
-                Logga in med din e-postadress för att skicka en ny länk.
+                Har du inte fått den? Skriv din e-postadress i stället för smeknamnet, så kan du
+                skicka en ny.
               </p>
             )}
           </div>

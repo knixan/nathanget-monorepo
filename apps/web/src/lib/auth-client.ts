@@ -8,6 +8,7 @@ import {
   type LoginInput,
   type RegisterInput,
   type SessionUser,
+  type VerifyEmailInput,
 } from "@nathanget/api-client";
 
 // Inloggningen ligger i en HttpOnly-cookie som JavaScript inte kan läsa. Vem som är inloggad
@@ -43,13 +44,13 @@ export async function signOut() {
   startSession(null);
 }
 
-/** Skapar kontot. Ingen session förrän e-postadressen är bekräftad. */
+/** Registrerar. Kontot skapas först när e-postadressen är bekräftad (verifyEmail). */
 export async function signUp(input: RegisterInput) {
   await request("/auth/register", { method: "POST", body: toRegisterRequest(input) });
 }
 
-/** Servern loggar in första gången länken används. Returnerar användaren om det skedde. */
-export async function verifyEmail(input: { userId: string; token: string }) {
+/** Skapar kontot med länken och lösenordet från registreringen, och loggar in. */
+export async function verifyEmail(input: VerifyEmailInput & { token: string }) {
   await request("/auth/verify-email", { method: "POST", body: input });
   removeUserData();
   return queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
