@@ -4,62 +4,47 @@
  * ur den här filen: kör `pnpm --filter @nathanget/design-tokens generate` efter en ändring.
  *
  * Namnen följer shadcn: `card` är en yta och `cardForeground` texten som ligger på den.
+ *
+ * Det finns bara ett tema, det mörka: "80-tal möter framtiden" (#72). Färgerna har fasta roller:
+ * - `primary` (bärnstensgul) – huvudknappen, det man ska klicka på
+ * - `cyan` och `ring` – var du är (aktiv meny) och fokus
+ * - `warning` (rosa) – dekoration (ramar, sol) och påpekanden
+ * - `destructive` (röd) – bara fara: fel, rapportera, radera
+ * - `note*` – klisterlapparna, alltid med `noteForeground` som text
  */
-
-const light = {
-  background: "#f8fafc",
-  foreground: "#050914",
-  card: "#ffffff",
-  cardForeground: "#050914",
-  popover: "#ffffff",
-  popoverForeground: "#050914",
-  primary: "#7c3aed",
-  primaryForeground: "#f8fafc",
-  secondary: "#f1f5f9",
-  secondaryForeground: "#0b1222",
-  muted: "#f1f5f9",
-  mutedForeground: "#64748b",
-  accent: "#f5f3ff",
-  accentForeground: "#6d28d9",
-  cyan: "#0891b2",
-  cyanForeground: "#f8fafc",
-  warning: "#db2777",
-  warningForeground: "#f8fafc",
-  destructive: "#db2777",
-  border: "#e2e8f0",
-  input: "#e2e8f0",
-  ring: "#8b5cf6",
-};
-
-export type ColorName = keyof typeof light;
-
-// Record<ColorName, …>: glöms en färg i ett av temana blir det ett typfel.
-const dark: Record<ColorName, string> = {
-  background: "#050914",
-  foreground: "#f1f5f9",
-  card: "#10182a",
-  cardForeground: "#f1f5f9",
-  popover: "#10182a",
-  popoverForeground: "#f1f5f9",
-  primary: "#8b5cf6",
-  primaryForeground: "#f1f5f9",
-  secondary: "#0b1222",
-  secondaryForeground: "#f1f5f9",
-  muted: "#0b1222",
-  mutedForeground: "#94a3b8",
-  accent: "#10182a",
-  accentForeground: "#a78bfa",
+export const colors = {
+  background: "#0d0a1f",
+  foreground: "#f3eeff",
+  card: "#161130",
+  cardForeground: "#f3eeff",
+  popover: "#161130",
+  popoverForeground: "#f3eeff",
+  primary: "#ffb02e",
+  primaryForeground: "#1a1206",
+  secondary: "#1d1838",
+  secondaryForeground: "#f3eeff",
+  muted: "#1d1838",
+  mutedForeground: "#a8a1cc",
+  accent: "#231c46",
+  accentForeground: "#f3eeff",
   cyan: "#22d3ee",
-  cyanForeground: "#050914",
-  warning: "#ec4899",
-  warningForeground: "#f1f5f9",
-  destructive: "#ec4899",
-  border: "#28304a",
-  input: "#28304a",
-  ring: "#8b5cf6",
+  cyanForeground: "#0d0a1f",
+  warning: "#ff4fa3",
+  warningForeground: "#0d0a1f",
+  destructive: "#ff5c5c",
+  border: "#2f2858",
+  input: "#2f2858",
+  ring: "#22d3ee",
+  noteCyan: "#8ee6f2",
+  notePink: "#f9a8cf",
+  noteYellow: "#fbe38a",
+  noteLavender: "#c9b8fb",
+  noteMint: "#9cefd8",
+  notePeach: "#fdbb9b",
+  noteForeground: "#1a1033",
 };
 
-export const colors = { light, dark };
+export type ColorName = keyof typeof colors;
 
 /** Rundade hörn i pixlar. Blir rem i webben (16 px = 1rem). */
 export const radius = { sm: 6, md: 8, lg: 10, xl: 14 };
@@ -68,5 +53,6 @@ export const radius = { sm: 6, md: 8, lg: 10, xl: 14 };
  * Typsnittsfamiljer: `sans` för brödtext, `display` för rubriker.
  * Typsnittsfilerna laddas i varje app: `apps/web/index.html` och
  * `apps/mobile/src/app/_layout.tsx`. Byter du typsnitt ska de ändras också.
+ * Undantag: mobilen har kvar Space Grotesk som rubriktypsnitt tills vidare.
  */
-export const fonts = { sans: "Inter", display: "Space Grotesk" };
+export const fonts = { sans: "Inter", display: "Exo 2" };

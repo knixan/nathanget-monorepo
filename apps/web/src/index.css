@@ -5,6 +5,50 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * 80-tal möter framtiden (#72). Avfasade hörn: uppe till vänster och nere till höger.
+ * Storleken styrs av --cut. clip-path klipper även skuggor och outline, så glöd läggs
+ * på ett omslag (se NeonBackdrop i components/neon-frame.tsx).
+ */
+@utility chamfer {
+  clip-path: polygon(
+    var(--cut, 12px) 0,
+    100% 0,
+    100% calc(100% - var(--cut, 12px)),
+    calc(100% - var(--cut, 12px)) 100%,
+    0 100%,
+    0 var(--cut, 12px)
+  );
+}
+
+/* Synthwave-sol: övre halvan hel, nedre halvan i ränder. */
+@utility synth-sun {
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, var(--primary), var(--warning) 75%);
+  mask-image:
+    linear-gradient(to bottom, #000 52%, transparent 52%),
+    repeating-linear-gradient(to bottom, #000 0 9px, transparent 9px 13px);
+}
+
+/* Perspektivrutnät som försvinner mot horisonten. Lägg det i en behållare med overflow-hidden. */
+@utility synth-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--warning) 65%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--warning) 65%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 44px 44px;
+  transform: perspective(260px) rotateX(62deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, #000 45%, transparent 100%);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

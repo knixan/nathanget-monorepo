@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  Footprints,
   House,
   MessagesSquare,
   Search,
@@ -19,13 +18,13 @@ export interface NavItem {
 
 /**
  * Alla sektioner i navigeringen. Sidorna finns inte än – tills de byggs
- * pekar allt utom "Hem" på startsidan.
+ * pekar allt utom "Hem" på startsidan. Fotavtryck är borttaget tills vi har
+ * bestämt vad det ska vara (#72): ingen får kunna se vem som besökt dem.
  */
 export const navItems: NavItem[] = [
   { label: "Hem", to: "/", icon: House },
   { label: "Profil", to: "/profil", icon: SquareUserRound },
   { label: "Flaskpost", to: "/", icon: BottleWine },
-  { label: "Fotavtryck", to: "/", icon: Footprints },
   { label: "Gästbok", to: "/", icon: BookOpen },
   { label: "Klotterplanket", to: "/", icon: SquarePen },
   { label: "Torget", to: "/", icon: MessagesSquare },

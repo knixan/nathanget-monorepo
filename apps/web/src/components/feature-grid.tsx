@@ -1,65 +1,87 @@
 import {
   BookOpen,
+  BottleWine,
   Coffee,
   MessagesSquare,
   SquarePen,
   SquareUserRound,
-  BottleWine,
   type LucideIcon,
 } from "lucide-react";
+
+import { StickyNote, type NoteColor } from "@/components/sticky-note";
+import { isBuilt, navItems } from "@/lib/nav";
 
 interface Feature {
   icon: LucideIcon;
   title: string;
+  /** Rubriken på lappen, om den ska skrivas annorlunda än titeln (t.ex. med avstavning). */
+  heading?: string;
   description: string;
+  color: NoteColor;
 }
 
 const features: Feature[] = [
   {
     icon: SquareUserRound,
     title: "Profil",
-    description: "Skapa din egna profil och berätta om dig själv.",
+    description: "Skapa din egen profil och berätta om dig själv.",
+    color: "cyan",
   },
   {
     icon: BookOpen,
     title: "Gästbok",
     description: "Läs och skriv i andras gästböcker.",
+    color: "pink",
   },
   {
     icon: SquarePen,
     title: "Klotterplanket",
-    description: "Skriv på klotterplanket och läs de senaste inläggen från alla medlemmar.",
+    // Mjukt bindestreck (­): ordet delas bara när lappen är för smal.
+    heading: "Klotter­planket",
+    description: "Skriv på klotterplanket och läs de senaste inläggen.",
+    color: "yellow",
   },
   {
     icon: Coffee,
     title: "Hänget",
     description: "Slå dig ner vid ett bord på kaféet och prata om det du gillar.",
+    color: "lavender",
   },
   {
     icon: BottleWine,
     title: "Flaskpost",
-    description: "Skriv och läs privata meddelanden från dina vänner, skickade med flaskpost.",
+    description: "Skriv och läs privata meddelanden från dina vänner.",
+    color: "mint",
   },
   {
     icon: MessagesSquare,
     title: "Torget",
-    description: "En öppen chatt för alla i ditt län, där alla ser vad som skrivs.",
+    description: "En öppen chatt för alla i ditt län.",
+    color: "peach",
   },
 ];
 
+/** Länken till funktionens sida, om sidan finns. Annars är lappen bara information. */
+function linkFor(title: string) {
+  const item = navItems.find((nav) => nav.label === title);
+  return item && isBuilt(item) && item.to !== "/" ? item.to : undefined;
+}
+
 export function FeatureGrid() {
   return (
-    <ul className="grid grid-cols-2 gap-4 lg:grid-cols-6">
-      {features.map((feature) => (
-        <li
-          key={feature.title}
-          className="rounded-xl border border-border bg-card p-4 text-card-foreground"
-        >
-          <feature.icon className="mb-3 size-6 text-cyan" aria-hidden />
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            <span className="sr-only">{feature.title}: </span>
+    // Sex i bredd bara på breda skärmar: på surfplatta blir lapparna annars för smala.
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-6 xl:gap-x-5">
+      {features.map((feature, index) => (
+        <li key={feature.title}>
+          <StickyNote
+            color={feature.color}
+            icon={feature.icon}
+            title={feature.heading ?? feature.title}
+            to={linkFor(feature.title)}
+            tilt={index}
+          >
             {feature.description}
-          </p>
+          </StickyNote>
         </li>
       ))}
     </ul>

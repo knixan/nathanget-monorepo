@@ -18,7 +18,7 @@ export function MobileTabBar() {
               to={item.to}
               aria-label={item.label}
               className="flex min-w-11 flex-col items-center rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-              activeProps={{ className: isBuilt(item) ? "text-primary" : "" }}
+              activeProps={{ className: isBuilt(item) ? "text-cyan" : "" }}
             >
               <item.icon className="size-5" aria-hidden />
             </Link>

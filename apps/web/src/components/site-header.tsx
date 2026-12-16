@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
+import { NeonBackdrop } from "@/components/neon-frame";
 import { signOut, useSession } from "@/lib/auth-client";
 import { isBuilt, navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -61,6 +62,11 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
+      {/* Neonlinje längs underkanten */}
+      <div
+        aria-hidden
+        className="absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-warning/60 to-transparent"
+      />
       <div className="mx-auto flex h-18 max-w-7xl items-center gap-4 px-4 sm:px-6">
         <Logo />
 
@@ -70,12 +76,16 @@ export function SiteHeader() {
             <Link
               key={item.label}
               to={item.to}
-              className="group flex flex-col items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="relative isolate px-3 py-1.5 font-display text-[15px] font-bold text-foreground/80 transition-colors hover:text-foreground"
               activeOptions={{ exact: true }}
-              activeProps={{ className: isBuilt(item) ? "text-primary" : "" }}
+              activeProps={{ className: isBuilt(item) ? "text-cyan!" : "" }}
             >
-              <item.icon className="size-5" aria-hidden />
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  {isActive && isBuilt(item) ? <NeonBackdrop color="cyan" cut={8} /> : null}
+                  {item.label}
+                </>
+              )}
             </Link>
           ))}
         </nav>
@@ -115,7 +125,7 @@ export function SiteHeader() {
               onClick={() => setMenuOpen(false)}
               className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               activeOptions={{ exact: true }}
-              activeProps={{ className: isBuilt(item) ? "text-primary" : "" }}
+              activeProps={{ className: isBuilt(item) ? "text-cyan" : "" }}
             >
               <item.icon className="size-5" aria-hidden />
               {item.label}

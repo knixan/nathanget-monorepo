@@ -1,51 +1,45 @@
-import { Flame, RefreshCw, ShieldCheck, type LucideIcon } from "lucide-react";
+import { HeartHandshake, ShieldCheck, UsersRound, type LucideIcon } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { MIN_AGE } from "@nathanget/api-client";
 
 interface Value {
   icon?: LucideIcon;
   badge?: string;
   title: string;
-  description: string;
 }
 
 const values: Value[] = [
-  {
-    badge: `${MIN_AGE}+`,
-    title: "Åldersgräns",
-    description: `${MIN_AGE} år och uppåt.`,
-  },
-  {
-    icon: ShieldCheck,
-    title: "Trygghet",
-    description: "Vi värnar om en trygg miljö för alla.",
-  },
-  {
-    icon: RefreshCw,
-    title: "Respekt",
-    description: "Behandla andra som du själv vill bli behandlad.",
-  },
-  {
-    icon: Flame,
-    title: "Gemenskap",
-    description: "Tillsammans skapar vi denna plats.",
-  },
+  { badge: `${MIN_AGE}+`, title: "Åldersgräns" },
+  { icon: ShieldCheck, title: "Trygghet" },
+  { icon: HeartHandshake, title: "Respekt" },
+  { icon: UsersRound, title: "Gemenskap" },
 ];
 
-export function ValuesGrid() {
+export function ValuesGrid({ className }: { className?: string }) {
   return (
-    <ul className="grid grid-cols-2 divide-x divide-y divide-border overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-4 lg:divide-y-0">
+    <ul
+      className={cn(
+        "grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:divide-x sm:divide-border",
+        className,
+      )}
+    >
       {values.map((value) => (
-        <li key={value.title} className="flex flex-col items-center gap-2 p-6 text-center">
+        <li key={value.title} className="flex flex-col items-center gap-2 px-2 text-center xl:px-3">
           {value.badge ? (
-            <span className="font-display text-3xl leading-none text-cyan">{value.badge}</span>
+            <span className="chamfer bg-warning px-3 py-1 font-display text-2xl leading-none font-black text-warning-foreground italic [--cut:8px]">
+              {value.badge}
+            </span>
           ) : value.icon ? (
-            <value.icon className="size-7 text-cyan" aria-hidden />
+            <value.icon
+              className="size-9 text-cyan drop-shadow-[0_0_8px_var(--cyan)]"
+              strokeWidth={1.75}
+              aria-hidden
+            />
           ) : null}
-          <span className="font-display text-sm uppercase tracking-wide text-warning">
+          <span className="font-display text-sm font-black tracking-wide text-foreground uppercase">
             {value.title}
           </span>
-          <p className="text-sm leading-relaxed text-muted-foreground">{value.description}</p>
         </li>
       ))}
     </ul>

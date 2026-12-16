@@ -5,22 +5,22 @@ import { useFonts } from "expo-font";
 import { Stack, Theme, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
-import { useColorScheme } from "react-native";
 
 import { Colors, Fonts } from "@/constants/theme";
 import { queryClient } from "@/lib/query-client";
 
 SplashScreen.preventAutoHideAsync();
 
-const NathangetLight: Theme = {
-  dark: false,
+// Bara ett tema: Näthänget är alltid mörkt (#72).
+const NathangetTheme: Theme = {
+  dark: true,
   colors: {
-    primary: Colors.light.primary,
-    background: Colors.light.background,
-    card: Colors.light.card,
-    text: Colors.light.foreground,
-    border: Colors.light.border,
-    notification: Colors.light.warning,
+    primary: Colors.primary,
+    background: Colors.background,
+    card: Colors.card,
+    text: Colors.foreground,
+    border: Colors.border,
+    notification: Colors.warning,
   },
   fonts: {
     regular: { fontFamily: Fonts.sans, fontWeight: "400" },
@@ -30,21 +30,7 @@ const NathangetLight: Theme = {
   },
 };
 
-const NathangetDark: Theme = {
-  dark: true,
-  colors: {
-    primary: Colors.dark.primary,
-    background: Colors.dark.background,
-    card: Colors.dark.card,
-    text: Colors.dark.foreground,
-    border: Colors.dark.border,
-    notification: Colors.dark.warning,
-  },
-  fonts: NathangetLight.fonts,
-};
-
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -65,7 +51,7 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={colorScheme === "dark" ? NathangetDark : NathangetLight}>
+      <ThemeProvider value={NathangetTheme}>
         <Stack screenOptions={{ headerShown: false }} />
       </ThemeProvider>
     </QueryClientProvider>

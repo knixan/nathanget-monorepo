@@ -12,6 +12,8 @@ export type ThemeColor = ColorName;
 
 // I React Native är varje vikt ett eget typsnitt. Familjerna ska vara samma som
 // `fonts` i design-tokens, och filerna laddas i src/app/_layout.tsx.
+// Undantag tills vidare: webben har bytt rubriktypsnitt till Exo 2 (#72), men
+// mobilen har kvar Space Grotesk tills det görs på ett eget kort.
 export const Fonts = {
   sans: "Inter_400Regular",
   sansMedium: "Inter_500Medium",
