@@ -26,6 +26,14 @@ public sealed record VerifyEmailRequest(string Token, string Password, string? U
 
 public sealed record ResendVerificationRequest(string Email);
 
+public sealed record ForgotPasswordRequest(string Email);
+
+/// <param name="Token">Från länken i mejlet.</param>
+/// <param name="Password">Det nya lösenordet.</param>
+public sealed record ResetPasswordRequest(string Token, string Password);
+
+public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
 /// <summary>Den inloggade användaren – det klienten behöver för att visa vem som är inloggad.</summary>
 /// <param name="Username">Smeknamnet med gemener (används i adresser).</param>
 /// <param name="DisplayUsername">Smeknamnet som användaren skrev det.</param>

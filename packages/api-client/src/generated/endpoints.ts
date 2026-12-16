@@ -6,6 +6,24 @@ import * as zod from "zod";
 export const HealthResponse = zod.unknown();
 
 /**
+ * @summary Byter lösenord och loggar ut alla andra inloggningar
+ */
+export const changePasswordBodyCurrentPasswordMin = 1;
+
+export const changePasswordBodyNewPasswordMin = 8;
+export const changePasswordBodyNewPasswordMax = 128;
+
+export const ChangePasswordBody = zod.object({
+  currentPassword: zod.string().min(changePasswordBodyCurrentPasswordMin),
+  newPassword: zod
+    .string()
+    .min(changePasswordBodyNewPasswordMin)
+    .max(changePasswordBodyNewPasswordMax),
+});
+
+export const ChangePasswordResponse = zod.void();
+
+/**
  * @summary Sparar en registrering och skickar ett mejl – samma svar oavsett om adressen har ett konto
  */
 export const registerBodyUsernameMin = 2;
@@ -87,6 +105,30 @@ export const LoginResponse = zod.object({
   displayUsername: zod.string(),
   firstName: zod.string().nullable(),
 });
+
+/**
+ * @summary Skickar en länk för att välja nytt lösenord – samma svar oavsett om adressen har ett konto
+ */
+export const forgotPasswordBodyEmailMax = 254;
+
+export const ForgotPasswordBody = zod.object({
+  email: zod.email().max(forgotPasswordBodyEmailMax),
+});
+
+export const ForgotPasswordResponse = zod.void();
+
+/**
+ * @summary Väljer ett nytt lösenord med länken från mejlet och loggar ut alla inloggningar
+ */
+export const resetPasswordBodyPasswordMin = 8;
+export const resetPasswordBodyPasswordMax = 128;
+
+export const ResetPasswordBody = zod.object({
+  token: zod.string(),
+  password: zod.string().min(resetPasswordBodyPasswordMin).max(resetPasswordBodyPasswordMax),
+});
+
+export const ResetPasswordResponse = zod.void();
 
 /**
  * @summary Loggar in mobilen (token) med e-post eller smeknamn

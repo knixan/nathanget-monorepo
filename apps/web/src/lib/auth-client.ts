@@ -61,6 +61,25 @@ export async function resendVerification(email: string) {
   await request("/auth/resend-verification", { method: "POST", body: { email } });
 }
 
+/** Samma svar oavsett om adressen har ett konto. Högst ett mejl per spärrtid och adress. */
+export async function forgotPassword(email: string) {
+  await request("/auth/forgot-password", { method: "POST", body: { email } });
+}
+
+/**
+ * Väljer ett nytt lösenord med länken från mejlet. Alla inloggningar loggas ut, också den här
+ * webbläsarens. Man loggar in igen med det nya lösenordet.
+ */
+export async function resetPassword(input: { token: string; password: string }) {
+  await request("/auth/reset-password", { method: "POST", body: input });
+  startSession(null);
+}
+
+/** Byter lösenord. Den här webbläsaren får en ny cookie, alla andra inloggningar loggas ut. */
+export async function changePassword(input: { currentPassword: string; newPassword: string }) {
+  await request("/auth/change-password", { method: "POST", body: input });
+}
+
 /**
  * Tömmer allt annat i cachen, så att nästa användare på samma dator inte ser den förras data.
  * Inte queryClient.clear(): då märker komponenter som redan visar useSession() ingenting.

@@ -30,6 +30,9 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>Senaste "Du har redan ett konto"-mejlet, så att ingen kan fylla någon annans inkorg.</summary>
     public DateTimeOffset? AlreadyRegisteredEmailSentAt { get; set; }
 
+    /// <summary>Senaste mejlet med en länk för att välja nytt lösenord (spärrtid, se AccountEmails).</summary>
+    public DateTimeOffset? PasswordResetEmailSentAt { get; set; }
+
     // --- Profil (syns för andra inloggade) ---
 
     /// <summary>Nyckel för en färdig profilbild, se ProfileLimits.AvatarKeys.</summary>

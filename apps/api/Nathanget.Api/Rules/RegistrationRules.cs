@@ -110,7 +110,13 @@ public static partial class RegistrationRules
         _ => null,
     };
 
-    private static string? PasswordError(string password) => password.Length switch
+    /// <summary>Felet när det nuvarande lösenordet saknas vid byte av lösenord, eller <c>null</c>.</summary>
+    /// <remarks>Bara att det finns: om det stämmer avgör Identity.</remarks>
+    public static string? CurrentPasswordError(string? password) =>
+        string.IsNullOrEmpty(password) ? "Ange ditt nuvarande lösenord" : null;
+
+    /// <summary>Felet för ett nytt lösenord (registrering, återställning, byte), eller <c>null</c>.</summary>
+    public static string? PasswordError(string password) => password.Length switch
     {
         < UserLimits.MinPasswordLength => $"Lösenordet måste vara minst {UserLimits.MinPasswordLength} tecken",
         > UserLimits.MaxPasswordLength => $"Lösenordet får vara högst {UserLimits.MaxPasswordLength} tecken",

@@ -34,17 +34,15 @@ public sealed class OpenApiContract : IOpenApiDocumentTransformer
         {
             ["pendingRegistrationDays"] = UserLimits.PendingRegistrationDays,
             ["verificationEmailCooldownMinutes"] = UserLimits.VerificationEmailCooldownMinutes,
+            ["passwordResetLinkMinutes"] = UserLimits.PasswordResetLinkMinutes,
+            ["passwordResetEmailCooldownMinutes"] = UserLimits.PasswordResetEmailCooldownMinutes,
         });
 
         Describe<RegisterRequest>(document, nameof(RegisterRequest.Username), DescribeUsername);
         Describe<RegisterRequest>(document, nameof(RegisterRequest.FirstName), s =>
             s.MaxLength = UserLimits.MaxFirstNameLength);
         Describe<RegisterRequest>(document, nameof(RegisterRequest.Email), DescribeEmail);
-        Describe<RegisterRequest>(document, nameof(RegisterRequest.Password), s =>
-        {
-            s.MinLength = UserLimits.MinPasswordLength;
-            s.MaxLength = UserLimits.MaxPasswordLength;
-        });
+        Describe<RegisterRequest>(document, nameof(RegisterRequest.Password), DescribeNewPassword);
         Describe<RegisterRequest>(document, nameof(RegisterRequest.BirthDate), s =>
         {
             s.Format = "date";
@@ -59,6 +57,10 @@ public sealed class OpenApiContract : IOpenApiDocumentTransformer
         Describe<VerifyEmailRequest>(document, nameof(VerifyEmailRequest.Password), s => s.MinLength = 1);
         Describe<VerifyEmailRequest>(document, nameof(VerifyEmailRequest.Username), DescribeUsername);
         Describe<ResendVerificationRequest>(document, nameof(ResendVerificationRequest.Email), DescribeEmail);
+        Describe<ForgotPasswordRequest>(document, nameof(ForgotPasswordRequest.Email), DescribeEmail);
+        Describe<ResetPasswordRequest>(document, nameof(ResetPasswordRequest.Password), DescribeNewPassword);
+        Describe<ChangePasswordRequest>(document, nameof(ChangePasswordRequest.CurrentPassword), s => s.MinLength = 1);
+        Describe<ChangePasswordRequest>(document, nameof(ChangePasswordRequest.NewPassword), DescribeNewPassword);
 
         Describe<UpdateProfileRequest>(document, nameof(UpdateProfileRequest.Avatar), s =>
             s.Enum = Values(["", .. ProfileLimits.AvatarKeys]));
@@ -94,6 +96,12 @@ public sealed class OpenApiContract : IOpenApiDocumentTransformer
         schema.MinLength = UserLimits.MinUsernameLength;
         schema.MaxLength = UserLimits.MaxUsernameLength;
         schema.Pattern = UserLimits.UsernamePattern;
+    }
+
+    private static void DescribeNewPassword(OpenApiSchema schema)
+    {
+        schema.MinLength = UserLimits.MinPasswordLength;
+        schema.MaxLength = UserLimits.MaxPasswordLength;
     }
 
     private static void DescribeEmail(OpenApiSchema schema)

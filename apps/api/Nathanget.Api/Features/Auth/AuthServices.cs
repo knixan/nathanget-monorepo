@@ -38,7 +38,13 @@ public static class AuthServices
                 o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddSignInManager();
+            .AddSignInManager()
+            // Token för "Glömt lösenordet?" (UserManager.GeneratePasswordResetTokenAsync). Den
+            // innehåller SecurityStamp, så den slutar gälla när lösenordet har bytts.
+            .AddTokenProvider<DataProtectorTokenProvider<AppUser>>(TokenOptions.DefaultProvider);
+        // Gäller alla Identity-token av den här sorten, men bara återställningen använder dem.
+        services.Configure<DataProtectionTokenProviderOptions>(o =>
+            o.TokenLifespan = TimeSpan.FromMinutes(UserLimits.PasswordResetLinkMinutes));
 
         // Högre än Identitys standard (100 000) för PBKDF2-HMAC-SHA512, enligt OWASP.
         services.Configure<PasswordHasherOptions>(o => o.IterationCount = 210_000);
@@ -49,9 +55,7 @@ public static class AuthServices
         // för båda – headern avgör bara hur användaren identifieras.
         services.AddAuthentication(CookieOrToken)
             .AddPolicyScheme(CookieOrToken, displayName: null, o => o.ForwardDefaultSelector = ctx =>
-                ctx.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                    ? IdentityConstants.BearerScheme
-                    : IdentityConstants.ApplicationScheme)
+                UsesToken(ctx.Request) ? IdentityConstants.BearerScheme : IdentityConstants.ApplicationScheme)
             .AddBearerToken(IdentityConstants.BearerScheme, o =>
             {
                 // Ett access-token går inte att återkalla, så det är kort. Vid förnyelse
@@ -90,6 +94,7 @@ public static class AuthServices
 
         services.AddSingleton<DummyPassword>();
         services.AddSingleton<VerificationLink>();
+        services.AddSingleton<PasswordResetLink>();
         services.AddSingleton<AccountEmailQueue>();
         services.AddScoped<AccountEmails>();
         services.AddHostedService<AccountEmailWorker>();
@@ -99,4 +104,8 @@ public static class AuthServices
     }
 
     private const string CookieOrToken = "CookieOrToken";
+
+    /// <summary>Mobilen (token) i stället för webben (cookie).</summary>
+    public static bool UsesToken(HttpRequest request) =>
+        request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
 }

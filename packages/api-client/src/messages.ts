@@ -5,6 +5,7 @@ const labels: Record<string, string> = {
   username: "Smeknamnet",
   firstName: "Förnamnet",
   password: "Lösenordet",
+  newPassword: "Lösenordet",
   city: "Orten",
   bio: "Om mig",
 };
@@ -25,6 +26,7 @@ export const swedishErrors: z.core.$ZodErrorMap = (issue) => {
       if (field === "identifier") return "Ange e-post eller smeknamn";
       if (issue.origin !== "string") return undefined;
       if (field === "password" && issue.minimum === 1) return "Ange ditt lösenord";
+      if (field === "currentPassword") return "Ange ditt nuvarande lösenord";
       if (issue.minimum === 1) return isItem ? "Tomt intresse" : "Fyll i fältet";
       return `${label ?? "Texten"} måste vara minst ${issue.minimum} tecken`;
     case "too_big":

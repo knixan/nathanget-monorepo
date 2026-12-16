@@ -1,24 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { z } from "zod";
 
 import {
   AVATAR_KEYS,
   calculateAge,
+  changePasswordSchema,
   dedupeInterests,
+  forgotPasswordSchema,
   loginSchema,
   MAX_INTERESTS,
   MIN_AGE,
   profileSchema,
   registerSchema,
+  resetPasswordSchema,
   SWEDISH_COUNTIES,
   verifyEmailSchema,
 } from "./index";
 
 /** Första felet för ett fält, som formuläret visar det. */
-function fel(
-  schema:
-    typeof registerSchema | typeof loginSchema | typeof verifyEmailSchema | typeof profileSchema,
-  v: object,
-) {
+function fel(schema: z.ZodType, v: object) {
   const result = schema.safeParse(v);
   return result.success ? null : result.error.issues[0]?.message;
 }
@@ -104,6 +104,45 @@ describe("verifyEmailSchema", () => {
       "Smeknamnet måste vara minst 2 tecken",
     );
     expect(verifyEmailSchema.parse({ password: "x", username: " Kalle " }).username).toBe("Kalle");
+  });
+});
+
+describe("lösenord", () => {
+  it("glömt lösenord städar e-postadressen", () => {
+    expect(forgotPasswordSchema.parse({ email: " Kalle@Example.com " }).email).toBe(
+      "kalle@example.com",
+    );
+    expect(fel(forgotPasswordSchema, { email: "kalle" })).toBe("Ogiltig e-postadress");
+  });
+
+  it("nytt lösenord från länken följer samma regel som registreringen", () => {
+    expect(
+      fel(resetPasswordSchema, { password: "hemligt123", confirmPassword: "hemligt123" }),
+    ).toBeNull();
+    expect(fel(resetPasswordSchema, { password: "kort", confirmPassword: "kort" })).toBe(
+      "Lösenordet måste vara minst 8 tecken",
+    );
+    expect(
+      fel(resetPasswordSchema, { password: "hemligt123", confirmPassword: "hemligt124" }),
+    ).toBe("Lösenorden matchar inte");
+  });
+
+  it("byta lösenord kräver det nuvarande och ett giltigt nytt", () => {
+    const giltig = {
+      currentPassword: "gammalt123",
+      newPassword: "hemligt123",
+      confirmPassword: "hemligt123",
+    };
+    expect(fel(changePasswordSchema, giltig)).toBeNull();
+    expect(fel(changePasswordSchema, { ...giltig, currentPassword: "" })).toBe(
+      "Ange ditt nuvarande lösenord",
+    );
+    expect(
+      fel(changePasswordSchema, { ...giltig, newPassword: "kort", confirmPassword: "kort" }),
+    ).toBe("Lösenordet måste vara minst 8 tecken");
+    expect(fel(changePasswordSchema, { ...giltig, confirmPassword: "annat123" })).toBe(
+      "Lösenorden matchar inte",
+    );
   });
 });
 

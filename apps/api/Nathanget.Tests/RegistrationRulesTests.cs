@@ -89,6 +89,29 @@ public class RegistrationRulesTests
         Assert.Equal("Lösenordet får vara högst 128 tecken", Fel(Giltig with { Password = new string('a', 129) }));
     }
 
+    [Fact]
+    public void Nytt_lösenord_vid_byte_följer_samma_regel_som_registreringen()
+    {
+        Assert.Equal("Lösenordet måste vara minst 8 tecken", RegistrationRules.PasswordError("1234567"));
+        Assert.Null(RegistrationRules.PasswordError("12345678"));
+        Assert.Equal("Lösenordet får vara högst 128 tecken", RegistrationRules.PasswordError(new string('a', 129)));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Nuvarande_lösenord_måste_finnas_vid_byte(string? password)
+    {
+        Assert.Equal("Ange ditt nuvarande lösenord", RegistrationRules.CurrentPasswordError(password));
+    }
+
+    [Fact]
+    public void Nuvarande_lösenord_kontrolleras_bara_att_det_finns()
+    {
+        // Om det stämmer avgör Identity, så även blanksteg räknas som ett lösenord.
+        Assert.Null(RegistrationRules.CurrentPasswordError(" "));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("igår")]

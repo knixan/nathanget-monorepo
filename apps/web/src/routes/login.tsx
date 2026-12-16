@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -18,13 +19,17 @@ import {
 } from "@nathanget/api-client";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: z.object({ redirect: z.string().optional() }),
+  validateSearch: z.object({
+    redirect: z.string().optional(),
+    // Efter ett nytt lösenord från länken i mejlet.
+    reset: z.boolean().optional().catch(undefined),
+  }),
   component: LoginPage,
 });
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { redirect: redirectTo } = Route.useSearch();
+  const { redirect: redirectTo, reset } = Route.useSearch();
   const [serverError, setServerError] = useState<string | null>(null);
   const [rejected, setRejected] = useState<{ email: string | null } | null>(null);
   const [resent, setResent] = useState(false);
@@ -80,6 +85,16 @@ function LoginPage() {
       }
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        {reset && !serverError ? (
+          <p
+            className="flex items-center gap-2 rounded-md border border-border bg-muted p-3 text-sm"
+            role="status"
+          >
+            <CircleCheck className="size-4 shrink-0 text-cyan" aria-hidden />
+            Klart! Logga in med ditt nya lösenord.
+          </p>
+        ) : null}
+
         <Field
           label="E-post eller smeknamn"
           htmlFor="identifier"
@@ -101,6 +116,11 @@ function LoginPage() {
             {...form.register("password")}
           />
         </Field>
+        <p className="-mt-2 text-right text-sm">
+          <Link to="/forgot-password" className="text-primary hover:underline">
+            Glömt lösenordet?
+          </Link>
+        </p>
 
         {serverError ? (
           <p className="text-sm text-destructive" role="alert">

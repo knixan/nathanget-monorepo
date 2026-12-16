@@ -11,7 +11,7 @@ using Npgsql;
 namespace Nathanget.Api.Features.Auth;
 
 /// <summary>
-/// Registrering, e-postverifiering och inloggning. Egna endpoints i stället för
+/// Registrering, e-postverifiering, inloggning och lösenord. Egna endpoints i stället för
 /// MapIdentityApi, som bara tar e-post och lösenord – åldersgränsen måste ligga här.
 /// </summary>
 public static class AuthEndpoints
@@ -20,6 +20,7 @@ public static class AuthEndpoints
     private const string WrongRegistrationPassword =
         "Fel lösenord. Skriv det du valde när du registrerade dig senast.";
     private const string InvalidLink = "Länken är ogiltig eller har gått ut.";
+    private const string WrongCurrentPassword = "Fel lösenord. Skriv lösenordet du loggar in med nu.";
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -54,6 +55,17 @@ public static class AuthEndpoints
             .Produces<SessionResponse>()
             .ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized);
 
+        open.MapPost("/forgot-password", ForgotPassword)
+            .WithName("ForgotPassword")
+            .WithSummary("Skickar en länk för att välja nytt lösenord – samma svar oavsett om adressen har ett konto")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesErrors(StatusCodes.Status400BadRequest);
+        open.MapPost("/reset-password", ResetPassword)
+            .WithName("ResetPassword")
+            .WithSummary("Väljer ett nytt lösenord med länken från mejlet och loggar ut alla inloggningar")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status404NotFound);
+
         open.MapPost("/token", CreateToken)
             .WithName("CreateToken")
             .WithSummary("Loggar in mobilen (token) med e-post eller smeknamn")
@@ -76,6 +88,16 @@ public static class AuthEndpoints
             .WithSummary("Byter ett refresh-token mot nya tokens")
             .Produces<AccessTokenResponse>()
             .ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized);
+        // Kontrollerar ett lösenord, så samma hårda begränsning som de öppna.
+        app.MapPost("/auth/change-password", ChangePassword)
+            .WithTags("Auth")
+            .RequireAuthorization()
+            .RequireRateLimiting(RateLimiting.Auth)
+            .WithName("ChangePassword")
+            .WithSummary("Byter lösenord och loggar ut alla andra inloggningar")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesErrors(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized);
+
         session.MapPost("/logout", Logout)
             .AllowAnonymous()
             .WithName("Logout")
@@ -133,7 +155,7 @@ public static class AuthEndpoints
         // Här kontrolleras medvetet inte om adressen har ett konto. Det görs efter svaret, när
         // rätt mejl väljs (se AccountEmails), så svaret är detsamma och tar lika lång tid.
         await SavePendingAsync(db, pending, ct);
-        emails.Enqueue(valid.Email);
+        emails.Enqueue(valid.Email, AccountEmailKind.Registration);
         return Results.NoContent();
     }
 
@@ -280,7 +302,140 @@ public static class AuthEndpoints
             return ErrorResponse.Result(StatusCodes.Status400BadRequest, "Ogiltig e-postadress");
         }
 
-        emails.Enqueue(email);
+        emails.Enqueue(email, AccountEmailKind.Registration);
+        return Results.NoContent();
+    }
+
+    private static IResult ForgotPassword(ForgotPasswordRequest request, AccountEmailQueue emails)
+    {
+        var email = RegistrationRules.NormalizeEmail(request.Email);
+        if (!RegistrationRules.IsEmail(email))
+        {
+            return ErrorResponse.Result(StatusCodes.Status400BadRequest, "Ogiltig e-postadress");
+        }
+
+        // Om adressen har ett konto avgörs efter svaret (se AccountEmails).
+        emails.Enqueue(email, AccountEmailKind.PasswordReset);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> ResetPassword(
+        ResetPasswordRequest request,
+        UserManager<AppUser> users,
+        SignInManager<AppUser> signIn,
+        PasswordResetLink link,
+        AccountEmails emails,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        // Länken först: är den död hjälper det inte att rätta lösenordet.
+        var reset = link.Read(request.Token);
+        var user = reset is { } r ? await users.FindByIdAsync(r.UserId.ToString()) : null;
+        if (user is null || !await users.VerifyUserTokenAsync(
+                user,
+                users.Options.Tokens.PasswordResetTokenProvider,
+                UserManager<AppUser>.ResetPasswordTokenPurpose,
+                reset!.Value.IdentityToken))
+        {
+            return ErrorResponse.Result(StatusCodes.Status404NotFound, InvalidLink);
+        }
+
+        if (RegistrationRules.PasswordError(request.Password) is { } error)
+        {
+            return ErrorResponse.Result(StatusCodes.Status400BadRequest, error);
+        }
+
+        // Byter SecurityStamp: länken slutar gälla och alla inloggningar loggas ut. Två samtidiga
+        // anrop med samma länk ger ConcurrencyFailure för det andra.
+        var result = await users.ResetPasswordAsync(user, reset.Value.IdentityToken, request.Password);
+        if (!result.Succeeded)
+        {
+            var codes = result.Errors.Select(e => e.Code).ToList();
+            if (codes.Contains(nameof(IdentityErrorDescriber.InvalidToken))
+                || codes.Contains(nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+            {
+                return ErrorResponse.Result(StatusCodes.Status404NotFound, InvalidLink);
+            }
+            // Reglerna har redan godkänt lösenordet, så det här är ett fel i koden (500).
+            throw new InvalidOperationException($"Identity nekade lösenordet: {string.Join(", ", codes)}");
+        }
+
+        // Länken visar att man äger adressen, så spärren efter felaktiga inloggningar tas bort.
+        await db.Users
+            .Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.AccessFailedCount, 0)
+                .SetProperty(u => u.LockoutEnd, (DateTimeOffset?)null), ct);
+        // Var webbläsaren inloggad tas cookien bort direkt, i stället för efter några minuter.
+        // Man loggar in igen med det nya lösenordet.
+        await signIn.SignOutAsync();
+        emails.EnqueuePasswordChanged(user.Email!);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> ChangePassword(
+        ChangePasswordRequest request,
+        ClaimsPrincipal principal,
+        HttpContext http,
+        UserManager<AppUser> users,
+        SignInManager<AppUser> signIn,
+        AccountEmails emails,
+        AppDbContext db,
+        TimeProvider time)
+    {
+        var user = await users.FindByIdAsync(principal.GetUserId().ToString());
+        if (user is null)
+        {
+            return ErrorResponse.Result(StatusCodes.Status401Unauthorized, ErrorResponse.NotLoggedIn);
+        }
+        if (RegistrationRules.CurrentPasswordError(request.CurrentPassword) is { } missing)
+        {
+            return ErrorResponse.Result(StatusCodes.Status400BadRequest, missing);
+        }
+
+        // Samma spärr som vid inloggningen: den som lånar en inloggad mobil ska inte kunna gissa
+        // sig fram till lösenordet och byta det. Det nuvarande lösenordet kontrolleras före det
+        // nya, så att varje felaktig gissning räknas, oavsett vad som står i det nya fältet.
+        if (await users.IsLockedOutAsync(user))
+        {
+            return ErrorResponse.Result(
+                StatusCodes.Status401Unauthorized,
+                "För många felaktiga försök. Vänta några minuter och försök igen.");
+        }
+        if (!await users.CheckPasswordAsync(user, request.CurrentPassword))
+        {
+            await CountFailedLoginAsync(db, user.Id, users.Options.Lockout, time.GetUtcNow());
+            return ErrorResponse.Result(StatusCodes.Status401Unauthorized, WrongCurrentPassword);
+        }
+        if (RegistrationRules.PasswordError(request.NewPassword) is { } error)
+        {
+            return ErrorResponse.Result(StatusCodes.Status400BadRequest, error);
+        }
+
+        // Byter SecurityStamp, så alla inloggningar slutar gälla: andra cookies inom
+        // SecurityStampValidatorOptions.ValidationInterval, refresh-token direkt.
+        var result = await users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            var codes = result.Errors.Select(e => e.Code).ToList();
+            // Ett annat anrop hann byta lösenordet först, så det nuvarande stämmer inte längre.
+            if (codes.Contains(nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+            {
+                return ErrorResponse.Result(StatusCodes.Status401Unauthorized, WrongCurrentPassword);
+            }
+            throw new InvalidOperationException($"Identity nekade lösenordet: {string.Join(", ", codes)}");
+        }
+        await users.ResetAccessFailedCountAsync(user);
+
+        // Den som bytte är kvar inloggad: webben får en ny cookie med den nya SecurityStamp.
+        // SignInAsync i stället för RefreshSignInAsync: all inloggning här är redan bestående,
+        // och RefreshSignInAsync loggar ut om cookien inte går att läsa igen i samma anrop.
+        // Mobilen loggar in igen själv med det nya lösenordet.
+        if (!AuthServices.UsesToken(http.Request))
+        {
+            await signIn.SignInAsync(user, isPersistent: true);
+        }
+        emails.EnqueuePasswordChanged(user.Email!);
         return Results.NoContent();
     }
 

@@ -41,5 +41,17 @@ public static class UserLimits
     /// </summary>
     public const int VerificationEmailCooldownMinutes = 1;
 
+    /// <summary>
+    /// Så länge gäller länken för att välja ett nytt lösenord. Kort, eftersom den kan ta över
+    /// ett konto. Når klienterna via OpenApiContract.
+    /// </summary>
+    public const int PasswordResetLinkMinutes = 60;
+
+    /// <summary>
+    /// Minsta tid mellan två återställningsmejl till samma adress, så att ingen kan fylla någon
+    /// annans inkorg. Når klienterna via OpenApiContract.
+    /// </summary>
+    public const int PasswordResetEmailCooldownMinutes = 5;
+
     public static readonly IReadOnlyList<string> SexAssignedAtBirthValues = ["tjej", "kille"];
 }

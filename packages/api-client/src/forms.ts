@@ -1,8 +1,11 @@
 import { z } from "zod";
 
 import {
+  ChangePasswordBody,
+  ForgotPasswordBody,
   LoginBody,
   RegisterBody,
+  ResetPasswordBody,
   UpdateMyProfileBody,
   VerifyEmailBody,
   updateMyProfileBodyBioMax,
@@ -11,6 +14,8 @@ import {
 } from "./generated/endpoints";
 import {
   MIN_AGE,
+  PASSWORD_RESET_EMAIL_COOLDOWN_MINUTES,
+  PASSWORD_RESET_LINK_MINUTES,
   PENDING_REGISTRATION_DAYS,
   VERIFICATION_EMAIL_COOLDOWN_MINUTES,
 } from "./generated/limits";
@@ -20,7 +25,13 @@ import "./messages";
 // (bekräfta lösenord, trimma, godkänn villkoren). Skriv aldrig in en gräns här – den ändras
 // i C# (Rules/) och kommer hit med `pnpm generate:api`.
 
-export { MIN_AGE, PENDING_REGISTRATION_DAYS, VERIFICATION_EMAIL_COOLDOWN_MINUTES };
+export {
+  MIN_AGE,
+  PASSWORD_RESET_EMAIL_COOLDOWN_MINUTES,
+  PASSWORD_RESET_LINK_MINUTES,
+  PENDING_REGISTRATION_DAYS,
+  VERIFICATION_EMAIL_COOLDOWN_MINUTES,
+};
 
 /** Hur ofta man kan få en ny bekräftelselänk, för texten "högst en per …". */
 export const verificationEmailCooldownText =
@@ -128,6 +139,39 @@ export const verifyEmailSchema = z.object({
 });
 
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+const passwordsMatch = {
+  message: "Lösenorden matchar inte",
+  path: ["confirmPassword"],
+};
+
+/** "Glömt lösenordet?": bara e-postadressen. */
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(ForgotPasswordBody.shape.email),
+});
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+/** Nytt lösenord från länken i mejlet. Token kommer från adressen, inte från formuläret. */
+export const resetPasswordSchema = z
+  .object({
+    password: ResetPasswordBody.shape.password,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.password === d.confirmPassword, passwordsMatch);
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/** Byta lösenord i Inställningar. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: ChangePasswordBody.shape.currentPassword,
+    newPassword: ChangePasswordBody.shape.newPassword,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, passwordsMatch);
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 const profile = UpdateMyProfileBody.shape;
 

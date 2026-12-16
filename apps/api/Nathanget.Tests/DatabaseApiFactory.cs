@@ -56,9 +56,12 @@ public sealed class DatabaseApiFactory : ApiFactory, IAsyncLifetime
     /// En egen "webbläsare" med egna cookies och egen IP-adress, så att testerna inte delar
     /// rate limit. https krävs: cookien är Secure.
     /// </summary>
-    public HttpClient CreateBrowser()
+    public HttpClient CreateBrowser() => CreateBrowser(this);
+
+    /// <summary>Som <see cref="CreateBrowser()"/>, men mot en fabrik från <c>WithWebHostBuilder</c>.</summary>
+    public static HttpClient CreateBrowser(WebApplicationFactory<Program> app)
     {
-        var client = CreateClient(new WebApplicationFactoryClientOptions
+        var client = app.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false,

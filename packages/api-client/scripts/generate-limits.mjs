@@ -20,6 +20,14 @@ const cooldownMinutes = integer(
   limits.verificationEmailCooldownMinutes,
   "x-limits.verificationEmailCooldownMinutes",
 );
+const resetLinkMinutes = integer(
+  limits.passwordResetLinkMinutes,
+  "x-limits.passwordResetLinkMinutes",
+);
+const resetCooldownMinutes = integer(
+  limits.passwordResetEmailCooldownMinutes,
+  "x-limits.passwordResetEmailCooldownMinutes",
+);
 
 writeFileSync(
   new URL("../src/generated/limits.ts", import.meta.url),
@@ -33,5 +41,11 @@ export const PENDING_REGISTRATION_DAYS = ${pendingDays};
 
 /** Minsta antal minuter mellan två bekräftelsemejl till samma adress. */
 export const VERIFICATION_EMAIL_COOLDOWN_MINUTES = ${cooldownMinutes};
+
+/** Så många minuter gäller länken för att välja ett nytt lösenord. */
+export const PASSWORD_RESET_LINK_MINUTES = ${resetLinkMinutes};
+
+/** Minsta antal minuter mellan två mejl med en länk för nytt lösenord till samma adress. */
+export const PASSWORD_RESET_EMAIL_COOLDOWN_MINUTES = ${resetCooldownMinutes};
 `,
 );
