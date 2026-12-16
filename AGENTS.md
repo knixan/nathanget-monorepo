@@ -47,10 +47,11 @@ Reglerna står här i `AGENTS.md`. Skillsen beskriver hur man jobbar och hänvis
 
 - **Servern har sista ordet.** Klientvalidering går att kringgå. Varje skrivning valideras på servern av en regel i `Rules/` (400 med första felet som `{ "error": "…" }`).
 - **Användar-id kommer alltid från inloggningen** (`principal.GetUserId()`), aldrig från body, query eller URL.
-- **Lämna aldrig ut mer än nödvändigt.** Projicera med `.Select(u => new XxxResponse(...))` – returnera aldrig entiteten `AppUser` (den innehåller lösenordshash och e-post). Andra användare får aldrig se e-post, exakt födelsedatum (bara ålder) eller `SexAssignedAtBirth`. Ett test kontrollerar exakt vilka fält som finns i svaret.
+- **Lämna aldrig ut mer än nödvändigt.** Projicera med `.Select(u => new XxxResponse(...))` – returnera aldrig entiteten `AppUser` (den innehåller lösenordshash och e-post). Andra användare får aldrig se e-post eller exakt födelsedatum (bara ålder). Kön (`SexAssignedAtBirth`, "tjej" eller "kille") får visas för andra – det finns inga andra kön eller identifieringar. Ett test kontrollerar exakt vilka fält som finns i svaret.
+- **Närvaro lämnas bara ut som en summa per plats** (t.ex. "23 online just nu" på Torget). En enskild användares närvaro syns aldrig: inte "online nu", inte "senast online", inte var någon befinner sig och inte "… kom in i chatten".
 - **Avslöja inte vem som har konto.** Registrering, ny verifieringslänk och inloggning svarar likadant oavsett om e-postadressen finns.
 - **Åldersgränsen** är `UserLimits.MinAge` och räknas bara på kalenderdatum (`Age.Calculate`). Ändra den aldrig utan att användaren ber om det.
-- **Planerat enligt kanban – bygg inte emot det:** hård separation mellan minderåriga och vuxna (i backend, inte som en inställning), ingen kontaktväg mellan vuxna och minderåriga, inga externa länkar/handles, inga synliga metrics (likes, följare, antal vänner), färdiga avatarer i stället för bilduppladdning.
+- **Planerat enligt kanban – bygg inte emot det:** hård separation mellan minderåriga och vuxna på 18-årsdagen (i backend, inte som en inställning – #22), åldersband 13–15 / 16–17 räknade på födelseår (#23), ingen kontaktväg mellan vuxna och minderåriga, inga externa länkar/handles, inga synliga metrics (likes, följare, antal vänner), färdiga avatarer i stället för bilduppladdning.
 - **Fel läcker aldrig ut.** `GenericExceptionHandler` svarar `"Något gick fel"` – skicka aldrig `ex.Message` till klienten.
 - **Hemligheter** ligger i `dotnet user-secrets` lokalt och i miljövariabler i produktion, aldrig i `appsettings*.json`. Nya inställningar får en options-klass med `ValidateOnStart` och dokumenteras i README. Web och mobil har inga hemligheter: allt i `EXPO_PUBLIC_*` och Vites bundle är publikt.
 

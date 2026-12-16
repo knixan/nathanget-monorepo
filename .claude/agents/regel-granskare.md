@@ -21,7 +21,7 @@ visar sig röra diffen. För C# gäller också `.claude/skills/dotnet/SKILL.md`,
 
 - användar-id som kommer från body, query eller URL;
 - en entitet som returneras, eller ett nytt fält i ett svar som visar e-post, födelsedatum eller
-  kön vid födseln för andra;
+  en enskild användares närvaro (online, senast online, var hen är) för andra;
 - ett svar som skiljer på om ett konto finns eller inte;
 - `AllowAnonymous()` utan ett uttalat skäl;
 - en gräns, regel eller feltext skriven för hand i webben eller mobilen;

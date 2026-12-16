@@ -92,7 +92,7 @@ Samma regler som i `AGENTS.md` § Domänregler, översatta:
 
 - **Servern har sista ordet.** Varje skrivning valideras på servern. Ogiltig input ger 400 med första felmeddelandet som `{ "error": "…" }`.
 - **Användar-id kommer från inloggningen**, alltså `principal.GetUserId()` (`Features/Auth/CurrentUser.cs`). Det tas aldrig från body, query eller route.
-- **Lämna aldrig ut mer än nödvändigt.** Projicera med `.Select(u => new XxxDto(...))` och returnera **aldrig** en entitet eller `IdentityUser`, eftersom den innehåller `PasswordHash`, `SecurityStamp` och `Email`. Andra användare får aldrig se e-post, exakt födelsedatum (bara ålder) eller kön vid födseln. Skriv ett integrationstest som visar att fälten inte finns i svaret.
+- **Lämna aldrig ut mer än nödvändigt.** Projicera med `.Select(u => new XxxDto(...))` och returnera **aldrig** en entitet eller `IdentityUser`, eftersom den innehåller `PasswordHash`, `SecurityStamp` och `Email`. Andra användare får aldrig se e-post, exakt födelsedatum (bara ålder) eller en enskild användares närvaro (se `AGENTS.md`). Skriv ett integrationstest som visar att fälten inte finns i svaret.
 - **Åldersgränsen** (`MinAge` = 13) och övriga gränser finns på **ett** ställe i C#, och klienterna får dem via genererad kod. Åldern räknas på kalenderdatum med `DateOnly`, och "idag" kommer från `TimeProvider` så att det går att testa. Ändra den aldrig utan att användaren ber om det.
 - **Rena regler** i `Rules/` får inte bero på `DbContext`, `HttpContext`, konfiguration eller nätverk. Då kan de testas med vanliga enhetstester.
 - **Fel läcker aldrig ut.** `UseExceptionHandler` svarar `"Något gick fel"`. `DeveloperExceptionPage` används bara i Development, och `ex.Message` skickas aldrig till klienten.

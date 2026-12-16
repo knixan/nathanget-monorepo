@@ -79,7 +79,7 @@ Gå flödet från början med riktiga klick:
 - **Det sparade mot det synliga:** spara, ladda om sidan, öppna igen. Står samma sak kvar?
 - **Andras ögon:** öppna samma sak som ett annat konto. Titta på sidan **och** på JSON-svaret i
   nätverkspanelen: ett fält som inte visas men skickas är ändå läckt. Inga e-postadresser,
-  inget födelsedatum, inget kön vid födseln.
+  inget födelsedatum, ingen enskild användares närvaro (online, senast online).
 - **Behörighet:** öppna sidan utloggad, via direktlänk. Den ska skicka till `/login`, och efter
   inloggning tillbaka. Logga ut, tryck bakåt: ska inget privat synas.
 - **Byt konto:** logga ut, logga in som någon annan i samma flik. Syns något från förra kontot?
