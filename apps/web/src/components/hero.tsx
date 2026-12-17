@@ -51,11 +51,12 @@ function Horizon() {
 function Heading() {
   return (
     <div className="relative space-y-1">
-      <p className="font-display text-lg font-black tracking-wide text-cyan italic drop-shadow-[0_0_10px_var(--cyan)] sm:text-xl lg:text-2xl">
-        VÄLKOMMEN TILL
+      {/* Vanlig text i koden, versaler med CSS: skärmläsare kan bokstavera ord i versaler. */}
+      <p className="font-display text-lg font-black tracking-wide text-cyan uppercase italic drop-shadow-[0_0_10px_var(--cyan)] sm:text-xl lg:text-2xl">
+        Välkommen till
       </p>
-      <h1 className="font-display text-5xl leading-none font-black text-foreground italic drop-shadow-[0_2px_18px_rgb(255_79_163/0.45)] sm:text-6xl xl:text-8xl">
-        NÄTHÄNGET
+      <h1 className="font-display text-5xl leading-none font-black text-foreground uppercase italic drop-shadow-[0_2px_18px_rgb(255_79_163/0.45)] sm:text-6xl xl:text-8xl">
+        Näthänget
       </h1>
     </div>
   );
@@ -68,11 +69,11 @@ function AgeBadge({ className }: { className?: string }) {
       cut={16}
       className={cn("motion-safe:-rotate-6 px-5 py-2 text-center font-display italic", className)}
     >
-      <span className="block text-xs font-black tracking-wide text-cyan sm:text-sm">
-        ÅLDERSGRÄNS
+      <span className="block text-xs font-black tracking-wide text-cyan uppercase sm:text-sm">
+        Åldersgräns
       </span>
-      <span className="block text-2xl leading-none font-black text-foreground sm:text-4xl">
-        {MIN_AGE} ÅR
+      <span className="block text-2xl leading-none font-black text-foreground uppercase sm:text-4xl">
+        {MIN_AGE} år
       </span>
     </NeonFrame>
   );

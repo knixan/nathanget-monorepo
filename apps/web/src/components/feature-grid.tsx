@@ -70,20 +70,26 @@ function linkFor(title: string) {
 export function FeatureGrid() {
   return (
     // Sex i bredd bara på breda skärmar: på surfplatta blir lapparna annars för smala.
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-6 xl:gap-x-5">
-      {features.map((feature, index) => (
-        <li key={feature.title}>
-          <StickyNote
-            color={feature.color}
-            icon={feature.icon}
-            title={feature.heading ?? feature.title}
-            to={linkFor(feature.title)}
-            tilt={index}
-          >
-            {feature.description}
-          </StickyNote>
-        </li>
-      ))}
-    </ul>
+    // Rubriken finns för skärmläsare, så att ordningen blir h1 → h2 → h3 (lapparna).
+    <section aria-labelledby="funktioner">
+      <h2 id="funktioner" className="sr-only">
+        Det här finns på Näthänget
+      </h2>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-6 xl:gap-x-5">
+        {features.map((feature, index) => (
+          <li key={feature.title}>
+            <StickyNote
+              color={feature.color}
+              icon={feature.icon}
+              title={feature.heading ?? feature.title}
+              to={linkFor(feature.title)}
+              tilt={index}
+            >
+              {feature.description}
+            </StickyNote>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

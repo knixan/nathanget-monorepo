@@ -30,6 +30,11 @@ const pairs: [ColorName, ColorName][] = [
   ["primary", "background"],
   ["warning", "background"],
   ["destructive", "background"],
+  // Felmeddelanden, länkar och hjälptext ligger oftast på kort, inte på bakgrunden.
+  ["destructive", "card"],
+  ["primary", "card"],
+  ["mutedForeground", "muted"],
+  ["mutedForeground", "accent"],
   ["noteForeground", "noteCyan"],
   ["noteForeground", "notePink"],
   ["noteForeground", "noteYellow"],

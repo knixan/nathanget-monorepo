@@ -10,10 +10,9 @@ export function AboutSection() {
       // en egen rad under. Bred skärm (xl): allt på en rad, som i mockupen.
       className="grid items-center gap-6 px-6 py-8 sm:px-10 md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-8 xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-0"
     >
-      <h2 className="font-display text-4xl leading-none font-black text-foreground italic sm:text-5xl xl:pr-8">
-        OM
-        <br />
-        NÄTHÄNGET
+      <h2 className="font-display text-4xl leading-none font-black text-foreground uppercase italic sm:text-5xl xl:pr-8">
+        Om <br />
+        Näthänget
       </h2>
       <p className="max-w-xl leading-relaxed text-foreground/90 md:border-l md:border-border md:pl-8 xl:border-r xl:px-8">
         Näthänget är mötesplatsen där du kan träffa nya vänner, prata om det du gillar, dela
